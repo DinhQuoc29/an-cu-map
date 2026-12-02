@@ -8,14 +8,15 @@ import ErrorState from '@/components/common/ErrorState'
 interface AirQualityCardProps {
   data: AirQualityResponse | null
   isLoading: boolean
+  onRetry?: () => void
 }
 
-export default function AirQualityCard({ data, isLoading }: AirQualityCardProps) {
+export default function AirQualityCard({ data, isLoading, onRetry }: AirQualityCardProps) {
   return (
     <div className="report-card">
       <h3 className="text-sm font-semibold text-gray-800 mb-2">{vi.airQuality.title}</h3>
       {isLoading ? <LoadingSpinner size="sm" label={vi.report.loading} /> : !data ? (
-        <ErrorState message={vi.report.noData} />
+        <ErrorState message={vi.airQuality.unavailable} onRetry={onRetry} />
       ) : (
         <>
           <p className="text-xs text-gray-500">{vi.airQuality.annualMean}</p>

@@ -1,8 +1,9 @@
 services:
   # -------------------------------------------------------
-  # PostgreSQL 16 + PostGIS 3
+  # PostgreSQL 16 + PostGIS 3; opt-in for local Compose database use.
   # -------------------------------------------------------
   db:
+    profiles: [local-db]
     image: postgis/postgis:16-3.4-alpine
     container_name: ancu_db
     restart: unless-stopped
@@ -11,11 +12,29 @@ services:
       POSTGRES_USER: ${DB_USER:-ancu}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PUBLISHED_PORT:-5434}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ancu} -d ${DB_NAME:-ancu}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL 18 target used to stage a backend database migration.
+  # It has a new volume, no host-published port, and is opt-in by profile.
+  db18-stage:
+    image: postgis/postgis:18-3.7
+    profiles: [database-migration]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ancu}
+      POSTGRES_USER: ${DB_USER:-ancu}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+    volumes:
+      - pgdata18_stage:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB -Atqc 'SELECT 1' >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -30,7 +49,7 @@ services:
     container_name: ancu_valhalla
     restart: unless-stopped
     ports:
-      - "8002:8002"
+      - "${VALHALLA_BIND_ADDRESS:-127.0.0.1}:${VALHALLA_PORT:-8002}:8002"
     volumes:
       - ./infra/valhalla:/custom_files
     environment:
@@ -65,6 +84,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+        required: false
       valhalla:
         condition: service_healthy
     healthcheck:
@@ -87,8 +107,10 @@ services:
     build:
       context: ./frontend
     restart: unless-stopped
+    environment:
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
     ports:
-      - "${WEB_PORT:-8088}:80"
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8088}:80"
     depends_on:
       backend:
         condition: service_healthy
@@ -100,4 +122,5 @@ services:
 
 volumes:
   pgdata:
+  pgdata18_stage:
 

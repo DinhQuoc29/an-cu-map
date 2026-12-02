@@ -9,11 +9,17 @@ export const vi = {
   },
   map: {
     attribution: '© OpenStreetMap contributors',
+    loading: 'Đang tải bản đồ…',
+    loadError: 'Chưa tải được bản đồ. Hãy thử tải lại trang.',
+    reload: 'Tải lại trang',
     clickHint: 'Nhấn vào bản đồ để xem báo cáo vị trí',
+    clearSearch: 'Xóa tìm kiếm',
     searching: 'Đang tìm kiếm…',
+    searchResults: 'Gợi ý địa chỉ',
     searchPlaceholder: 'Tìm địa chỉ tại Hà Nội…',
     noResults: 'Không tìm thấy. Thử tên địa điểm hoặc địa chỉ khác.',
-    errorSearch: 'Lỗi tìm kiếm, thử lại sau',
+    errorSearch: 'Không thể tìm địa chỉ lúc này.',
+    retrySearch: 'Thử lại',
   },
   report: {
     title: 'Báo cáo vị trí',
@@ -28,6 +34,7 @@ export const vi = {
     title: 'Nguy cơ ngập',
     disclaimer: 'Đây là ước tính dựa trên lịch sử, không phải dự báo chính xác.',
     insufficient: 'Chưa đủ dữ liệu đánh giá nguy cơ ngập.',
+    unavailable: 'Không tải được dữ liệu đánh giá ngập. Hãy thử tải lại.',
     historicalDisclaimer: 'Ghi nhận lịch sử không phản ánh tình trạng ngập hiện tại hoặc xác suất ngập tại nhà bạn.',
     noEvidence: 'Chưa có ghi nhận đã kiểm tra trong phạm vi này. Điều đó không có nghĩa khu vực không ngập.',
     evidenceCount: (count: number, radius: number) => `${count} ghi nhận ngập có nguồn trong bán kính ${radius} m`,
@@ -44,6 +51,7 @@ export const vi = {
   },
   floodModel: {
     title: 'Chỉ số tín hiệu ngập',
+    unavailable: 'Chưa thể tính chỉ số tín hiệu ngập từ dữ liệu hiện có.',
     levels: { LOW_SIGNAL: 'Tín hiệu thấp', WATCH: 'Đáng lưu ý', ELEVATED: 'Tín hiệu cao' },
     noTerrain: 'Chưa có dữ liệu độ cao cho khu vực này.',
     noRain: 'Dữ liệu mưa đang thiếu hoặc đã hết hạn.',
@@ -72,6 +80,7 @@ export const vi = {
   },
   airQuality: {
     title: 'Chất lượng không khí',
+    unavailable: 'Chưa tải được dữ liệu chất lượng không khí.',
     unit: 'µg/m³',
     disclaimer: 'Trung bình 365 ngày từ mô hình CAMS Global (~45 km). Không phải số đo tại nhà hoặc AQI hiện tại.',
     annualMean: 'PM2.5 trung bình 365 ngày',
@@ -147,6 +156,7 @@ export const vi = {
   },
   amenity: {
     title: 'Tiện ích gần nhất',
+    unavailable: 'Chưa tải được dữ liệu tiện ích.',
     categories: {
       hospital: 'Bệnh viện',
       clinic: 'Phòng khám',

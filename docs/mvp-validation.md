@@ -5,8 +5,8 @@
 Mở Docker Desktop, sau đó chạy từ gốc dự án:
 
 ```powershell
-docker compose up -d db valhalla
-docker compose ps
+docker compose --profile local-db up -d db valhalla
+docker compose --profile local-db ps
 curl.exe http://localhost:8002/status
 ```
 
@@ -19,17 +19,23 @@ Geocoder và Open-Meteo được kiểm tra bằng yêu cầu thực tế riêng
 | Bước | Kết quả mong đợi |
 |---|---|
 | Gõ tên đường hoặc địa điểm tối thiểu 3 ký tự | Có gợi ý sau khoảng 800 ms ngừng gõ |
+| Chỉ dùng bàn phím ở gợi ý địa chỉ | Mũi tên đổi mục đang chọn, mục đang chọn tự cuộn vào khung nhìn, Enter chọn và Escape đóng danh sách |
+| Chỉ dùng bàn phím ở ô điểm đến trong thẻ di chuyển | Gợi ý được chọn bằng mũi tên/Enter, tự cuộn vào khung nhìn; Escape đóng danh sách |
 | Chọn gợi ý | Bản đồ di chuyển, mở báo cáo vị trí |
 | Chọn điểm đến trong thẻ di chuyển | Thời gian và khoảng cách hiện ra |
 | Chuyển lần lượt 4 phương tiện | Kết quả phù hợp phương tiện đang chọn |
 | Sửa chữ trong điểm đến đã chọn | Kết quả cũ bị xóa, cần chọn lại một gợi ý |
 | Dịch vụ routing lỗi | Thông báo chưa tính được tuyến, có nút thử tính lại |
+| Geocoder lỗi | Thông báo lỗi có nút thử lại, danh sách vẫn dùng được bằng bàn phím |
 | Dịch vụ được phục hồi, nhấn thử lại | Tính lại ngay, không phải đợi cache frontend hết hạn |
+| Báo cáo cộng đồng qua reverse proxy | Đặt `TRUSTED_PROXY_CIDRS` theo peer IP/CIDR của ingress; chỉ vượt 5 báo cáo hoặc 20 xác nhận/giờ từ cùng IP mới nhận HTTP 429 |
 | Kiểm tra ngập ở nơi chưa có dữ liệu | Chưa đủ dữ liệu, không hiển thị mức nguy cơ thấp |
+| API báo cáo hoặc dịch vụ dữ liệu lỗi | Thẻ báo chưa tải được dữ liệu, có nút thử lại; không hiển thị như kết quả “không có dữ liệu” hợp lệ |
 | Kiểm tra gần giao Tạ Hiện – Lương Ngọc Quyến | Ghi nhận ngày 2024-08-13, nguồn cụ thể, vị trí ước lượng |
 | Kiểm tra không khí | Trung bình 365 ngày, thời gian bao phủ, nguồn CAMS Global khoảng 45 km |
 | Mạng ngoài bị lỗi | Thẻ tương ứng báo thiếu dữ liệu, các thẻ khác vẫn hoạt động |
 | Màn hình điện thoại 390 × 844 | Ô địa chỉ và báo cáo không tràn chiều ngang |
+| Mở báo cáo rồi thu/cuộn thanh trình duyệt trên điện thoại | Bản đồ theo vùng nhìn hiện tại; toàn bộ nội dung sheet vẫn cuộn tới được |
 
 ## Kiểm tra tự động
 
@@ -54,7 +60,7 @@ phương tiện, giả lập một phản hồi lỗi tuyến và nhấn thử l
 hiện lỗi JavaScript hoặc tràn chiều ngang trong luồng này.
 
 API không khí trả 8.760/8.760 giờ cho kỳ 2025-11-17 đến 2026-11-16.
-Database thực giữ 60 bản ghi demo bị loại và 5 ghi nhận lịch sử đã duyệt.
+Database phát triển ngày 02/12/2026 có 60 bản ghi demo bị loại, 59 ghi nhận lịch sử đã duyệt và 0 chưa duyệt.
 Nhập lại CSV không tăng số ghi nhận đã duyệt.
 
 Testcontainers 1.21.4 dùng để tương thích Docker mới. Kiểm tra tích hợp dùng
@@ -62,9 +68,10 @@ database tạm, không sửa database phát triển.
 
 ## Giới hạn còn lại
 
-- Cập nhật 23/11/2026: 33 ghi nhận lịch sử có nguồn. 19 ghi nhận đã đối chiếu
-  vị trí với OSM, 14 ghi nhận chờ kiểm tra vị trí. Xem [nguồn và cách nhập](../data/flood_history/README.md).
-- Không có mô hình xác suất ngập đã hiệu chỉnh. `riskScore=null` có chủ đích.
+- Cập nhật 02/12/2026: 65 ghi nhận lịch sử có nguồn; 59 vị trí đã đối chiếu với OSM,
+  6 còn chờ định vị. Trong đó có 25 điểm thuộc danh sách ngập ngày 30/9/2025; không có
+  độ sâu theo từng điểm nên không gán `depth_cm`. Xem [nguồn và cách nhập](../data/flood_history/README.md).
+- Không có mô hình xác suất ngập đã hiệu chỉnh. Chưa có tập điểm không ngập để tính độ chính xác; xem [đối chiếu dự báo lịch sử sơ bộ](flood-model-backtest.md) cho các chẩn đoán sự kiện 30/9/2025, 13/8/2024 và 16–17/9/2026. `riskScore=null` có chủ đích.
 - Chưa tích hợp dữ liệu hiện trạng HSDC/iHanoi hoặc OpenAQ.
 - Thời gian Valhalla chưa tính ùn tắc. Dữ liệu graph hiện là extract Hà Nội.
 - Endpoint Photon công khai phục vụ giai đoạn phát triển; có thể đổi qua

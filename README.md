@@ -8,7 +8,7 @@ Web bản đồ giúp người thuê nhà / người mua nhà tại Hà Nội đ
 
 Bấm vào một điểm trên bản đồ và nhận **báo cáo vị trí** gồm:
 
-1. 🌊 **Nguy cơ ngập** (ước tính, có độ tin cậy)
+1. 🌊 **Thông tin ngập** (ghi nhận lịch sử và chỉ số thử nghiệm, chưa phải xác suất đã hiệu chỉnh)
 2. 💨 **Chất lượng không khí** (trung bình dài hạn + nguồn dữ liệu)
 3. 🛵 **Thời gian di chuyển** đến nơi làm/học (xe máy, ô tô, xe đạp, đi bộ)
 4. 🏥 **Khoảng cách đến tiện ích**: bệnh viện, trường học, chợ, siêu thị
@@ -40,7 +40,7 @@ và lịch sử đã duyệt. Xem [nguồn dữ liệu, cách nhập địa hìn
 
 ### Yêu cầu
 
-- Docker & Docker Compose
+- Docker & Docker Compose 2.20+
 - Java 21 (cho backend dev)
 - Node.js 20+ (cho frontend dev)
 
@@ -62,7 +62,7 @@ Sau khi đã build tiles, mỗi lần làm việc cần mở Docker Desktop và 
 
 ```powershell
 docker compose up -d db valhalla
-docker compose ps
+docker compose --profile local-db ps
 curl.exe http://localhost:8002/status
 ```
 
@@ -112,18 +112,21 @@ an-cu-map/
 Sau khi có tiles Valhalla và file `.env` tại gốc:
 
 ```powershell
-docker compose --profile app up -d --build
-docker compose --profile app ps
+docker compose --profile app --profile local-db up -d --build
+docker compose --profile app --profile local-db ps
 curl.exe http://localhost:8088/api/health
 ```
 
 Mở http://localhost:8088. Nginx phục vụ frontend và chuyển `/api` tới backend.
 Compose đợi database và Valhalla khỏe trước khi chạy ứng dụng.
-`WEB_PORT` đổi cổng web (mặc định 8088).
+`WEB_PORT` đổi cổng web (mặc định 8088); `WEB_BIND_ADDRESS` mặc định là `127.0.0.1`.
+Khi mở pilot, đặt reverse proxy HTTPS trên host chuyển tiếp vào cổng localhost này.
 
 Database trong Compose dùng volume `pgdata`, có thể khác database PostgreSQL
 cài trực tiếp trên Windows. Bản đóng gói không tự sao chép dữ liệu từ database
 Windows; cần nhập OSM và dữ liệu ngập vào database mà ứng dụng kết nối.
+Database Compose chỉ chạy khi bật profile `local-db`; lệnh khởi động mặc định ở trên
+bật profile này để dùng `APP_DB_HOST=db`.
 
 Để dùng lại database Windows đang có dữ liệu, đặt trong `.env` ở gốc:
 
@@ -133,7 +136,9 @@ APP_DB_PORT=5432
 ```
 
 Các biến `DB_NAME`, `DB_USER`, `DB_PASSWORD` phải trùng với thông tin kết nối
-trong `backend/.env`. Đặt `APP_DB_HOST=db` để dùng database của Compose.
+trong `backend/.env`. Đặt `APP_DB_HOST=db` để dùng database của Compose. Với database
+Windows, chạy `docker compose --profile app up -d --build` mà không bật `local-db`;
+backend sẽ kết nối tới host ngoài Compose.
 Nếu volume Compose đã tồn tại, thay đổi `POSTGRES_PASSWORD` trong môi trường
 container không tự đổi mật khẩu đã lưu trong PostgreSQL.
 
@@ -145,6 +150,8 @@ container không tự đổi mật khẩu đã lưu trong PostgreSQL.
 - Không khí: trung bình 365 ngày của CAMS Global (~45 km), ghi rõ kỳ dữ liệu và
   độ phủ. Không gán nhãn AQI hiện tại cho giá trị trung bình năm.
 - Kiểm tra tự động và luồng sử dụng: [docs/mvp-validation.md](docs/mvp-validation.md).
+- Tiến độ và các giai đoạn tiếp theo: [docs/roadmap.md](docs/roadmap.md).
+- Chuẩn bị backup/khôi phục và vận hành pilot: [docs/pilot-runbook.md](docs/pilot-runbook.md).
 
 ## Phạm vi
 

@@ -19,38 +19,57 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
-  const { data: results, isLoading, isError, isDebouncing } = useGeocode(query)
+  const { data: results, isLoading, isError, isDebouncing, refetch } = useGeocode(query)
 
   // Reset vị trí bàn phím khi nội dung tìm kiếm đổi.
   useEffect(() => {
     setActiveIndex(-1)
   }, [query])
 
+  useEffect(() => {
+    if (activeIndex < 0) return
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-result-index="${activeIndex}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [activeIndex])
+
   function handleSelect(result: GeocodeResult) {
     setQuery(result.displayName)
     setIsOpen(false)
     onSelect({ lat: result.lat, lng: result.lng }, result.displayName)
-    inputRef.current?.blur()
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (!isOpen) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
+      if (isDebouncing || isLoading || isError || results.length === 0) return
       setActiveIndex((i) => Math.min(i + 1, results.length - 1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
+      if (isDebouncing || isLoading || isError || results.length === 0) return
       setActiveIndex((i) => Math.max(i - 1, 0))
-    } else if (e.key === 'Enter' && activeIndex >= 0) {
-      const result = results[activeIndex]
-      if (result) handleSelect(result)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (isDebouncing || isLoading || isError) return
+      if (activeIndex >= 0) {
+        const result = results[activeIndex]
+        if (result) handleSelect(result)
+      }
     } else if (e.key === 'Escape') {
       setIsOpen(false)
     }
   }
 
   return (
-    <div className="relative w-full max-w-sm" role="search">
+    <div
+      className="relative w-full max-w-sm"
+      role="search"
+      onBlur={event => {
+        const nextFocus = event.relatedTarget
+        if (!(nextFocus instanceof Node) || !event.currentTarget.contains(nextFocus)) setIsOpen(false)
+      }}
+    >
       <div className="flex items-center bg-white rounded-xl shadow-md px-3 py-2 gap-2">
         {/* Icon tìm kiếm */}
         <svg className="h-4 w-4 text-gray-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -59,6 +78,7 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
 
         <input
           ref={inputRef}
+          role="combobox"
           type="search"
           value={query}
           onChange={(e) => {
@@ -68,18 +88,20 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
           }}
           onKeyDown={handleKeyDown}
           onFocus={() => query.trim().length >= 3 && setIsOpen(true)}
-          onBlur={() => setIsOpen(false)}
           placeholder={vi.map.searchPlaceholder}
           className="min-w-0 flex-1 text-sm outline-none bg-transparent placeholder-gray-400"
           aria-label={vi.map.searchPlaceholder}
           aria-autocomplete="list"
-          aria-controls="search-results"
+          aria-haspopup="listbox"
+          aria-controls={isOpen ? 'search-results' : undefined}
+          aria-activedescendant={isOpen && !isDebouncing && !isLoading && !isError && activeIndex >= 0 && results[activeIndex] ? `search-option-${activeIndex}` : undefined}
           aria-expanded={isOpen}
+          aria-busy={isOpen && (isDebouncing || isLoading)}
         />
 
         {/* Loading indicator */}
         {isLoading && (
-          <svg className="h-4 w-4 animate-spin text-primary-500 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="h-4 w-4 animate-spin text-primary-500 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
@@ -91,7 +113,7 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setQuery(''); setIsOpen(false) }}
             className="text-gray-400 hover:text-gray-600"
-            aria-label="Xóa tìm kiếm"
+            aria-label={vi.map.clearSearch}
           >
             <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -102,35 +124,59 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
 
       {/* Dropdown kết quả */}
       {isOpen && (
-        <ul
+        <div
           id="search-results"
-          ref={listRef}
-          role="listbox"
-          className="absolute top-full mt-1 w-full bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden z-50 max-h-64 overflow-y-auto"
+          className="absolute top-full mt-1 w-full overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg z-50"
         >
-          {isDebouncing || isLoading ? (
-            <li className="px-4 py-3 text-sm text-gray-500">{vi.map.searching}</li>
-          ) : isError ? (
-            <li className="px-4 py-3 text-sm text-red-500">{vi.map.errorSearch}</li>
-          ) : results.length === 0 ? (
-            <li className="px-4 py-3 text-sm text-gray-500">{vi.map.noResults}</li>
-          ) : (
-            results.map((result, i) => (
-              <li
-                key={result.placeId}
-                role="option"
-                aria-selected={i === activeIndex}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleSelect(result)}
-                className={`px-4 py-3 text-sm cursor-pointer transition-colors ${
-                  i === activeIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50 text-gray-700'
-                }`}
+          {isError ? (
+            <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3 text-sm text-red-700">
+              <span>{vi.map.errorSearch}</span>
+              <button
+                type="button"
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => { void refetch() }}
+                className="shrink-0 font-medium underline"
               >
-                <span className="line-clamp-2">{result.displayName}</span>
-              </li>
-            ))
+                {vi.map.retrySearch}
+              </button>
+            </div>
+          ) : (
+            <ul
+              ref={listRef}
+              role="listbox"
+              aria-label={vi.map.searchResults}
+              className="max-h-64 overflow-y-auto"
+            >
+              {isDebouncing || isLoading ? (
+                <li role="presentation" className="px-4 py-3 text-sm text-gray-500">
+                  <span role="status" aria-live="polite">{vi.map.searching}</span>
+                </li>
+              ) : results.length === 0 ? (
+                <li role="presentation" className="px-4 py-3 text-sm text-gray-500">
+                  <span role="status">{vi.map.noResults}</span>
+                </li>
+              ) : (
+                results.map((result, i) => (
+                  <li
+                    key={result.placeId}
+                    id={`search-option-${i}`}
+                    data-result-index={i}
+                    role="option"
+                    aria-selected={i === activeIndex}
+                    onMouseEnter={() => setActiveIndex(i)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelect(result)}
+                    className={`px-4 py-3 text-sm cursor-pointer transition-colors ${
+                      i === activeIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50 text-gray-700'
+                    }`}
+                  >
+                    <span className="line-clamp-2">{result.displayName}</span>
+                  </li>
+                ))
+              )}
+            </ul>
           )}
-        </ul>
+        </div>
       )}
     </div>
   )

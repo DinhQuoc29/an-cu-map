@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import type { CommuteDestination, LocationReport, TravelMode } from '@/api/types'
 import { reportOptions, toReportParams } from '@/hooks/useReport'
+import useSheetFocus from '@/hooks/useSheetFocus'
 import { formatDistance, formatDuration, type LatLng } from '@/lib/geo'
 import { vi } from '@/lib/i18n'
 import CommuteInput from './CommuteInput'
@@ -24,6 +25,7 @@ function commuteValue(report: LocationReport) {
 
 export default function CompareSheet({ locations, destination, mode, onDestination, onMode, onRemove, onClose }: Props) {
   const labels = vi.compare
+  const closeButtonRef = useSheetFocus<HTMLButtonElement>(true)
   const reports = useQueries({ queries: locations.map(location => ({
     ...reportOptions(toReportParams(location, destination, mode)), enabled: locations.length >= 2,
   })) })
@@ -35,11 +37,18 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
   if (destination) metrics.push({ label: labels.commute, value: commuteValue })
 
   return (
-    <section className="bottom-sheet bottom-sheet--visible px-4 pb-6" role="dialog" aria-label={labels.title}>
+    <section className="bottom-sheet bottom-sheet--visible px-4 pb-6" role="dialog" aria-label={labels.title}
+      onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          onClose()
+        }
+      }}>
       <div className="sheet-handle" />
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-bold text-gray-900">{labels.title}</h2>
-        <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-gray-600">{vi.report.close}</button>
+        <button ref={closeButtonRef} type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-gray-600">{vi.report.close}</button>
       </div>
       {locations.length < 2 && (
         <p className="mb-3 text-sm text-gray-700">{labels.empty}</p>

@@ -2,10 +2,12 @@ import { vi } from '@/lib/i18n'
 import { formatDistance } from '@/lib/geo'
 import type { AmenitiesResponse, AmenityCategory } from '@/api/types'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
+import ErrorState from '@/components/common/ErrorState'
 
 interface AmenityCardProps {
   data: AmenitiesResponse | null
   isLoading: boolean
+  onRetry?: () => void
 }
 
 /** Icon cho từng loại tiện ích */
@@ -17,7 +19,7 @@ const CATEGORY_ICONS: Record<AmenityCategory, string> = {
   supermarket: '🏪',
 }
 
-export default function AmenityCard({ data, isLoading }: AmenityCardProps) {
+export default function AmenityCard({ data, isLoading, onRetry }: AmenityCardProps) {
   if (isLoading) {
     return (
       <div className="report-card">
@@ -27,7 +29,16 @@ export default function AmenityCard({ data, isLoading }: AmenityCardProps) {
     )
   }
 
-  if (!data || data.items.length === 0) {
+  if (!data) {
+    return (
+      <div className="report-card">
+        <h3 className="text-sm font-semibold text-gray-800 mb-1">{vi.amenity.title}</h3>
+        <ErrorState message={vi.amenity.unavailable} onRetry={onRetry} />
+      </div>
+    )
+  }
+
+  if (data.items.length === 0) {
     return (
       <div className="report-card">
         <h3 className="text-sm font-semibold text-gray-800 mb-1">{vi.amenity.title}</h3>

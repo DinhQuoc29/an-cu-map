@@ -71,3 +71,11 @@ Thông báo ghi công Copernicus WorldDEM-30 đầy đủ nằm trong phần d�
 ngập. Các tổ chức phụ trách chương trình Copernicus theo luật hoặc theo ủy quyền
 không chịu trách nhiệm đối với việc sử dụng Copernicus WorldDEM-30.
 [Giấy phép Copernicus WorldDEM-30](https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf)
+
+
+## Đối chiếu sự kiện thực tế
+
+Các chẩn đoán sơ bộ cho sự kiện 30/9/2025, 13/8/2024 và 16–17/9/2026 cho thấy chuỗi dự báo lưu trữ
+không vượt ngưỡng mưa ở các mốc trong khoảng thời gian mưa được báo cáo. Xem
+[phương pháp và kết quả](flood-model-backtest.md). Đây chưa phải backtest đầy đủ và
+chưa đủ căn cứ để hiệu chỉnh mô hình.

@@ -8,28 +8,46 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
 
+EXPECTED_COLUMNS = [
+    'location_label', 'event_date', 'source_name', 'source_url', 'depth_cm',
+    'lat', 'lng', 'location_precision_m', 'reviewed', 'geocode_method',
+]
+
+
+def field_value(row, name):
+    return (row.get(name) or '').strip()
+
 
 def validate_row(row):
-    if row.get('reviewed', '').lower() != 'true':
-        return None
-    location = row['location_label'].strip()
-    source = row['source_name'].strip()
-    url = row['source_url'].strip()
+    reviewed_value = field_value(row, 'reviewed').lower()
+    if reviewed_value not in ('true', 'false'):
+        raise ValueError('Reviewed must be exactly true or false')
+
+    location = field_value(row, 'location_label')
+    source = field_value(row, 'source_name')
+    url = field_value(row, 'source_url')
     parsed = urlparse(url)
     if not location or not source or parsed.scheme not in ('http', 'https') or not parsed.netloc or parsed.path in ('', '/'):
-        raise ValueError('Reviewed evidence requires a location, source and direct article URL')
-    event_date = date.fromisoformat(row['event_date'])
+        raise ValueError('Evidence requires a location, source and direct article URL')
+    event_date = date.fromisoformat(field_value(row, 'event_date'))
     if event_date > date.today():
         raise ValueError('Historical evidence cannot be dated in the future')
-    lat, lng = float(row['lat']), float(row['lng'])
-    if not (math.isfinite(lat) and math.isfinite(lng) and 20.85 <= lat <= 21.40 and 105.28 <= lng <= 106.05):
-        raise ValueError('Coordinates must be within the Hanoi MVP area')
-    precision = int(row['location_precision_m'])
-    if not 0 < precision <= 500 or not row.get('geocode_method', '').strip():
-        raise ValueError('Reviewed location requires precision 1..500 m and geocoding provenance')
-    depth = int(row['depth_cm']) if row.get('depth_cm') else None
+    depth_text = field_value(row, 'depth_cm')
+    depth = int(depth_text) if depth_text else None
     if depth is not None and depth < 0:
         raise ValueError('Depth cannot be negative')
+
+    if reviewed_value == 'false':
+        if any(field_value(row, name) for name in ('lat', 'lng', 'location_precision_m', 'geocode_method')):
+            raise ValueError('Pending location review must leave coordinates and geocoding fields blank')
+        return None
+
+    lat, lng = float(field_value(row, 'lat')), float(field_value(row, 'lng'))
+    if not (math.isfinite(lat) and math.isfinite(lng) and 20.85 <= lat <= 21.40 and 105.28 <= lng <= 106.05):
+        raise ValueError('Coordinates must be within the Hanoi MVP area')
+    precision = int(field_value(row, 'location_precision_m'))
+    if not 0 < precision <= 500 or not field_value(row, 'geocode_method'):
+        raise ValueError('Reviewed location requires precision 1..500 m and geocoding provenance')
     return lng, lat, location, event_date, source, url, depth, precision
 
 
@@ -39,8 +57,11 @@ def main():
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     with args.csv.open(encoding='utf-8', newline='') as source:
-        candidates = list(csv.DictReader(source))
-    # Validate the whole file before opening a transaction.
+        reader = csv.DictReader(source)
+        if reader.fieldnames != EXPECTED_COLUMNS:
+            raise ValueError(f'Unexpected CSV columns: {reader.fieldnames!r}')
+        candidates = list(reader)
+    # Validate every row before opening a transaction; pending rows must also follow the schema.
     rows = [result for row in candidates if (result := validate_row(row)) is not None]
     print(f'Reviewed: {len(rows)}; pending location review: {len(candidates) - len(rows)}')
     if not args.apply:

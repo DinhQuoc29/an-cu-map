@@ -40,7 +40,7 @@ export default function FloodModelPanel({ model }: { model: FloodModelAssessment
             <span>{labels.levels[model.level]}</span>
             <SourceBadge sourceType="MODELED" />
           </div>
-        ) : <p className="font-medium">{vi.flood.insufficient}</p>}
+        ) : <p className="font-medium">{labels.unavailable}</p>}
         {!model.terrain && <p className="mt-1 text-xs text-gray-600">{labels.noTerrain}</p>}
         {!rain && <p className="mt-1 text-xs text-gray-600">{labels.noRain}</p>}
         <p className="mt-2 text-xs text-gray-600">{labels.scope}</p>

@@ -4,17 +4,22 @@ import LoadingSpinner from '@/components/common/LoadingSpinner'
 import SourceBadge from '@/components/common/SourceBadge'
 import ConfidenceBadge from '@/components/common/ConfidenceBadge'
 import FloodModelPanel from './FloodModelPanel'
+import ErrorState from '@/components/common/ErrorState'
 
 interface FloodCardProps {
   data: FloodRiskResponse | null
   isLoading: boolean
+  isError?: boolean
+  onRetry?: () => void
 }
 
-export default function FloodCard({ data, isLoading }: FloodCardProps) {
+export default function FloodCard({ data, isLoading, isError = false, onRetry }: FloodCardProps) {
   return (
     <div className="report-card">
       <h3 className="text-sm font-semibold text-gray-800 mb-2">{vi.flood.title}</h3>
-      {isLoading ? <LoadingSpinner size="sm" label={vi.report.loading} /> : (
+      {isLoading ? <LoadingSpinner size="sm" label={vi.report.loading} /> : isError && !data ? (
+        <ErrorState message={vi.flood.unavailable} onRetry={onRetry} />
+      ) : (
         <>
           {data?.model ? <FloodModelPanel model={data.model} />
             : <p className="text-sm font-medium text-gray-700">{vi.flood.insufficient}</p>}

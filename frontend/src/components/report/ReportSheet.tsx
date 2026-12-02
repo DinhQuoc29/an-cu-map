@@ -1,6 +1,8 @@
+import type { KeyboardEvent } from 'react'
 import { isInsideHanoi, type LatLng } from '@/lib/geo'
 import type { CommuteDestination, TravelMode } from '@/api/types'
 import { vi } from '@/lib/i18n'
+import useSheetFocus from '@/hooks/useSheetFocus'
 import { toReportParams, useReport } from '@/hooks/useReport'
 import { useFloodAssessment } from '@/hooks/useFloodAssessment'
 import FloodCard from './FloodCard'
@@ -30,9 +32,18 @@ interface ReportSheetProps {
  */
 export default function ReportSheet({ location, isOpen, onClose, destination, mode, onDestination, onMode,
   onAddLocation, onShowIsochrone, comparisonState }: ReportSheetProps) {
-  const { data, isLoading, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
+  const { data, isError, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
   const flood = useFloodAssessment(isOpen ? location : null)
+  const closeButtonRef = useSheetFocus<HTMLButtonElement>(isOpen && !!location)
   if (!isOpen || !location) return null
+  const floodData = flood.data ?? data?.floodRisk ?? null
+  const floodLoading = !floodData && (isFetching || flood.isFetching)
+  const floodError = !floodData && (flood.isError || (isError && !data))
+
+  function retryFlood() {
+    void flood.refetch()
+    void refetch()
+  }
 
   return (
     <>
@@ -43,6 +54,13 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
         className="bottom-sheet bottom-sheet--visible"
         role="dialog"
         aria-label={vi.report.title}
+        onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            onClose()
+          }
+        }}
       >
         {/* Drag handle */}
         <div className="sheet-handle" />
@@ -56,6 +74,7 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             onClick={onClose}
             className="p-2 rounded-full hover:bg-gray-100 transition-colors"
             aria-label={vi.report.close}
@@ -80,7 +99,7 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
         {/* Cards báo cáo */}
           <div className="px-4 pb-8 space-y-3">
             <CardErrorBoundary label="nguy cơ ngập">
-              <FloodCard data={flood.data ?? data?.floodRisk ?? null} isLoading={!flood.data && !data?.floodRisk && (isLoading || flood.isLoading)} />
+              <FloodCard data={floodData} isLoading={floodLoading} isError={floodError} onRetry={retryFlood} />
             </CardErrorBoundary>
 
             <CardErrorBoundary label={vi.communityFlood.title}>
@@ -88,7 +107,7 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
             </CardErrorBoundary>
 
             <CardErrorBoundary label="chất lượng không khí">
-              <AirQualityCard data={data?.airQuality ?? null} isLoading={isLoading} />
+              <AirQualityCard data={data?.airQuality ?? null} isLoading={isFetching && !data?.airQuality} onRetry={() => { void refetch() }} />
             </CardErrorBoundary>
 
             <CardErrorBoundary label="thời gian di chuyển">
@@ -105,7 +124,7 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
             </CardErrorBoundary>
 
             <CardErrorBoundary label="tiện ích gần nhất">
-              <AmenityCard data={data?.amenities ?? null} isLoading={isLoading} />
+              <AmenityCard data={data?.amenities ?? null} isLoading={isFetching && !data?.amenities} onRetry={() => { void refetch() }} />
             </CardErrorBoundary>
           </div>
       </div>

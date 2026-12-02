@@ -28,12 +28,20 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
 
-  const { data: results, isLoading, isError, isDebouncing } = useGeocode(isOpen ? query : '')
+  const { data: results, isLoading, isError, isDebouncing, refetch } = useGeocode(isOpen ? query : '')
 
   useEffect(() => {
     setActiveIndex(-1)
   }, [query])
+
+  useEffect(() => {
+    if (activeIndex < 0) return
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-result-index="${activeIndex}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [activeIndex])
 
   function handleSelect(result: GeocodeResult) {
     setDraft(destination === undefined ? result.displayName : '')
@@ -52,14 +60,20 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
     if (!isOpen) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
+      if (isDebouncing || isLoading || isError || results.length === 0) return
       setActiveIndex((i) => Math.min(i + 1, results.length - 1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
+      if (isDebouncing || isLoading || isError || results.length === 0) return
       setActiveIndex((i) => Math.max(i - 1, 0))
-    } else if (e.key === 'Enter' && !isDebouncing && !isLoading && activeIndex >= 0) {
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (isDebouncing || isLoading || isError || activeIndex < 0) return
       const result = results[activeIndex]
       if (result) handleSelect(result)
     } else if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
       setIsOpen(false)
     }
   }
@@ -72,6 +86,7 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
           <span className="text-gray-400 text-xs flex-shrink-0">📍</span>
           <input
             ref={inputRef}
+            role="combobox"
             type="search"
             value={query}
             onChange={(e) => {
@@ -86,6 +101,12 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
             placeholder="Nhập điểm đến (nơi làm, học…)"
             className="min-w-0 flex-1 text-sm outline-none bg-transparent placeholder-gray-400"
             aria-label="Điểm đến"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-controls={isOpen ? 'commute-search-results' : undefined}
+            aria-activedescendant={isOpen && !isDebouncing && !isLoading && !isError && activeIndex >= 0 && results[activeIndex] ? `commute-search-option-${activeIndex}` : undefined}
+            aria-expanded={isOpen && query.trim().length >= 3}
+            aria-busy={isOpen && (isDebouncing || isLoading)}
           />
           {isLoading && (
             <svg className="h-3 w-3 animate-spin text-gray-400" fill="none" viewBox="0 0 24 24">
@@ -94,7 +115,7 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
             </svg>
           )}
           {query && (
-            <button onClick={handleClear} className="text-gray-400 hover:text-gray-600" aria-label="Xóa">
+            <button type="button" onClick={handleClear} className="text-gray-400 hover:text-gray-600" aria-label="Xóa">
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -104,31 +125,49 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
 
         {/* Dropdown kết quả */}
         {isOpen && query.trim().length >= 3 && (
-          <ul
-            role="listbox"
-            className="absolute top-full mt-1 w-full bg-white rounded-lg shadow-lg border border-gray-100 z-50 max-h-48 overflow-y-auto"
-          >
-            {isDebouncing || isLoading ? (
-              <li className="px-3 py-2 text-xs text-gray-500">{vi.map.searching}</li>
-            ) : isError ? (
-              <li className="px-3 py-2 text-xs text-red-500">{vi.map.errorSearch}</li>
-            ) : results.length === 0 ? (
-              <li className="px-3 py-2 text-xs text-gray-500">{vi.map.noResults}</li>
-            ) : results.map((result, i) => (
-              <li
-                key={result.placeId}
-                role="option"
-                aria-selected={i === activeIndex}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleSelect(result)}
-                className={`px-3 py-2 text-xs cursor-pointer transition-colors ${
-                  i === activeIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50 text-gray-700'
-                }`}
-              >
-                <span className="line-clamp-2">{result.displayName}</span>
-              </li>
-            ))}
-          </ul>
+          isError ? (
+            <div id="commute-search-results" role="alert" className="absolute top-full mt-1 flex w-full items-center justify-between gap-3 rounded-lg border border-gray-100 bg-white px-3 py-2 text-xs text-red-700 shadow-lg z-50">
+              <span>{vi.map.errorSearch}</span>
+              <button type="button" onMouseDown={event => event.preventDefault()}
+                onClick={() => { void refetch() }} className="shrink-0 font-medium underline">
+                {vi.map.retrySearch}
+              </button>
+            </div>
+          ) : (
+            <ul
+              ref={listRef}
+              id="commute-search-results"
+              role="listbox"
+              aria-label={vi.map.searchResults}
+              className="absolute top-full mt-1 w-full bg-white rounded-lg shadow-lg border border-gray-100 z-50 max-h-48 overflow-y-auto"
+            >
+              {isDebouncing || isLoading ? (
+                <li role="presentation" className="px-3 py-2 text-xs text-gray-500">
+                  <span role="status" aria-live="polite">{vi.map.searching}</span>
+                </li>
+              ) : results.length === 0 ? (
+                <li role="presentation" className="px-3 py-2 text-xs text-gray-500">
+                  <span role="status">{vi.map.noResults}</span>
+                </li>
+              ) : results.map((result, i) => (
+                <li
+                  key={result.placeId}
+                  id={`commute-search-option-${i}`}
+                  data-result-index={i}
+                  role="option"
+                  aria-selected={i === activeIndex}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => handleSelect(result)}
+                  className={`px-3 py-2 text-xs cursor-pointer transition-colors ${
+                    i === activeIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50 text-gray-700'
+                  }`}
+                >
+                  <span className="line-clamp-2">{result.displayName}</span>
+                </li>
+              ))}
+            </ul>
+          )
         )}
       </div>
 

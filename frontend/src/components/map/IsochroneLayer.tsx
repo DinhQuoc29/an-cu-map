@@ -2,23 +2,9 @@ import { useEffect } from 'react'
 import { Layer, Source, useMap } from 'react-map-gl/maplibre'
 import type { ExpressionSpecification } from 'maplibre-gl'
 import type { Isochrone } from '@/api/isochrone'
-import { vi } from '@/lib/i18n'
 
 const ISOCHRONE_COLORS = { 15: '#047857', 30: '#2563eb' }
 const color: ExpressionSpecification = ['match', ['get', 'contour'], 15, ISOCHRONE_COLORS[15], ISOCHRONE_COLORS[30]]
-
-export function IsochroneLegend() {
-  return (
-    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-      {Object.entries(ISOCHRONE_COLORS).map(([minutes, value]) => (
-        <span key={minutes} className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: value }} />
-          {vi.isochrone.minutes(Number(minutes))}
-        </span>
-      ))}
-    </div>
-  )
-}
 
 export default function IsochroneLayer({ data }: { data: Isochrone }) {
   const { current: map } = useMap()

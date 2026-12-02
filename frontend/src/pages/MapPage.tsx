@@ -1,18 +1,19 @@
-import { useState, useCallback } from 'react'
+import { lazy, Suspense, useState, useCallback } from 'react'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { Marker } from 'react-map-gl/maplibre'
-import MapView from '@/components/map/MapView'
-import AmenityLayer from '@/components/map/AmenityLayer'
+import CardErrorBoundary from '@/components/common/CardErrorBoundary'
+import LoadingSpinner from '@/components/common/LoadingSpinner'
 import ReportSheet from '@/components/report/ReportSheet'
 import SearchBar from '@/components/common/SearchBar'
 import CompareSheet, { type SavedLocation } from '@/components/report/CompareSheet'
-import IsochroneLayer, { IsochroneLegend } from '@/components/map/IsochroneLayer'
+import IsochroneLegend from '@/components/map/IsochroneLegend'
 import { fetchIsochrone } from '@/api/isochrone'
 import type { CommuteDestination, TravelMode } from '@/api/types'
 import { useAmenities } from '@/hooks/useAmenities'
 import { useCommunityFlood } from '@/hooks/useCommunityFlood'
 import type { LatLng } from '@/lib/geo'
 import { vi } from '@/lib/i18n'
+
+const MapCanvas = lazy(() => import('@/components/map/MapCanvas'))
 
 function locationId(position: LatLng) {
   return `${position.lat.toFixed(6)},${position.lng.toFixed(6)}`
@@ -65,28 +66,31 @@ export default function MapPage() {
     ? 'saved' : savedLocations.length >= 3 ? 'full' : 'available'
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden">
+    <div className="map-page relative w-screen overflow-hidden">
       {/* Bản đồ toàn màn hình */}
-      <MapView
-        onLocationSelect={handleLocationSelect}
-        selectedLocation={selectedLocation}
-        center={mapCenter}
-      >
-        {origin && isochrone.data && <IsochroneLayer data={isochrone.data} />}
-        {floodReports.data?.filter(report => report.status === 'VERIFIED').map(report => (
-          <Marker key={report.id} latitude={report.lat} longitude={report.lng} anchor="center">
-            <button type="button" aria-label={vi.communityFlood.verified} title={vi.communityFlood.verified}
-              className="ancu-flood-marker flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-cyan-700 text-white shadow-md"
-              onClick={event => { event.stopPropagation(); handleLocationSelect(report) }}>
-              <span aria-hidden="true">🌊</span>
-            </button>
-          </Marker>
-        ))}
-        {/* Layer tiện ích: markers + bộ lọc (nằm trong Map context) */}
-        {selectedLocation && amenitiesQuery.data && (
-          <AmenityLayer items={amenitiesQuery.data.items} />
-        )}
-      </MapView>
+      <CardErrorBoundary fallback={(
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-center" role="alert">
+          <p className="text-sm text-gray-700">{vi.map.loadError}</p>
+          <button type="button" className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-primary-700 shadow" onClick={() => window.location.reload()}>
+            {vi.map.reload}
+          </button>
+        </div>
+      )}>
+        <Suspense fallback={(
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-100" aria-busy="true">
+            <LoadingSpinner size="lg" label={vi.map.loading} />
+          </div>
+        )}>
+          <MapCanvas
+            onLocationSelect={handleLocationSelect}
+            selectedLocation={selectedLocation}
+            center={mapCenter}
+            isochrone={origin ? isochrone.data : undefined}
+            floodReports={floodReports.data}
+            amenityItems={selectedLocation ? amenitiesQuery.data?.items : undefined}
+          />
+        </Suspense>
+      </CardErrorBoundary>
 
       {/* Thanh tìm kiếm nổi trên bản đồ */}
       <div className="absolute top-4 left-4 right-4 z-10 flex justify-center">
