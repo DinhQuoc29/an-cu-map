@@ -3,6 +3,7 @@ import type { FloodRiskResponse } from '@/api/types'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import SourceBadge from '@/components/common/SourceBadge'
 import ConfidenceBadge from '@/components/common/ConfidenceBadge'
+import FloodModelPanel from './FloodModelPanel'
 
 interface FloodCardProps {
   data: FloodRiskResponse | null
@@ -15,7 +16,8 @@ export default function FloodCard({ data, isLoading }: FloodCardProps) {
       <h3 className="text-sm font-semibold text-gray-800 mb-2">{vi.flood.title}</h3>
       {isLoading ? <LoadingSpinner size="sm" label={vi.report.loading} /> : (
         <>
-          <p className="text-sm font-medium text-gray-700">{vi.flood.insufficient}</p>
+          {data?.model ? <FloodModelPanel model={data.model} />
+            : <p className="text-sm font-medium text-gray-700">{vi.flood.insufficient}</p>}
           {data && data.evidence.length > 0 ? (
             <>
               <p className="my-2 text-xs text-gray-600">{vi.flood.evidenceCount(data.nearbyPointsCount, data.radiusM)}</p>

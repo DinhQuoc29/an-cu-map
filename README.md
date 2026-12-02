@@ -13,6 +13,20 @@ Bấm vào một điểm trên bản đồ và nhận **báo cáo vị trí** g�
 3. 🛵 **Thời gian di chuyển** đến nơi làm/học (xe máy, ô tô, xe đạp, đi bộ)
 4. 🏥 **Khoảng cách đến tiện ích**: bệnh viện, trường học, chợ, siêu thị
 
+Trong báo cáo vị trí, chọn **Xem vùng di chuyển** để xem bản đồ vùng 15 và 30 phút
+theo phương tiện. Chọn **Thêm vào so sánh** ở hai hoặc ba vị trí để đối chiếu
+tiện ích, PM2.5, ghi nhận ngập lịch sử và thời gian đi tới cùng điểm đến.
+Mở **Điểm tiếp cận tiện ích** để xem cách tính, số lượng và khoảng cách gần nhất
+theo từng nhóm dựa trên OpenStreetMap.
+
+Mục **Ngập do cộng đồng báo** liệt kê các báo cáo trong vòng 500 m. Đánh dấu vị trí
+trên bản đồ, chọn **Báo điểm ngập** và điền mức ngập bạn quan sát được. Báo cáo có
+hai lượt xác nhận từ các trình duyệt khác sẽ hiện dấu sóng trên bản đồ và hết hạn
+sau 24 giờ kể từ lúc gửi. Dữ liệu quan trắc và ghi nhận ngập lịch sử vẫn có nguồn riêng.
+
+Mục **Nguy cơ ngập** có chỉ số thử nghiệm dựa trên độ trũng tương đối, lượng mưa mô hình
+và lịch sử đã duyệt. Xem [nguồn dữ liệu, cách nhập địa hình và API ngập](docs/flood-model.md).
+
 ## Tech Stack
 
 | Tầng | Công nghệ |

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import FloodCard from '@/components/report/FloodCard'
 import AirQualityCard from '@/components/report/AirQualityCard'
 import AmenityCard from '@/components/report/AmenityCard'
-import type { FloodRiskResponse, AirQualityResponse, AmenitiesResponse } from '@/api/types'
+import type { FloodModelAssessment, FloodRiskResponse, AirQualityResponse, AmenitiesResponse } from '@/api/types'
 
 // ─── Helper: bọc component trong QueryClient ─────────────────────────────────
 
@@ -35,6 +35,36 @@ describe('FloodCard', () => {
     expect(screen.getByRole('link', { name: 'Xem nguồn' })).toHaveAttribute('href', 'https://vnexpress.net/event.html')
     expect(screen.getByText(/2024-08-13/)).toBeInTheDocument()
     expect(screen.getByText(/50 cm/)).toBeInTheDocument()
+  })
+
+  it('hides expired modeled signals while retaining active community alerts', () => {
+    const timestamp = '2026-10-01T08:00:00Z'
+    const activeUntil = '2100-01-01T00:00:00Z'
+    const expiredAt = '2000-01-01T00:00:00Z'
+    const rain = { past24hMm: 75, forecast6hMm: 30, forecastPeak1hMm: 15,
+      windowStart: timestamp, fetchedAt: timestamp, validUntil: activeUntil }
+    const model: FloodModelAssessment = {
+      version: 'hanoi-screening-v1', availability: 'AVAILABLE', level: 'ELEVATED', signalIndex: 67,
+      historicalEventDays: 0, rain,
+      terrain: { localMedianM: 5, surroundingMedianM: 8, relativeLowM: 3, importedAt: timestamp },
+      alerts: [
+        { type: 'FLOOD_WATCH', sourceType: 'MODELED', validUntil: activeUntil, reportCount: null },
+        { type: 'COMMUNITY_VERIFIED', sourceType: 'VERIFIED', validUntil: activeUntil, reportCount: 1 },
+      ],
+    }
+    const data: FloodRiskResponse = { riskScore: null, nearbyPointsCount: 0,
+      evidence: [], assessmentStatus: 'INSUFFICIENT_DATA', radiusM: 500, model }
+    const view = render(<FloodCard data={data} isLoading={false} />, { wrapper })
+    expect(screen.getByText(/67\/100/)).toBeInTheDocument()
+    expect(screen.getByText(/Lưu ý khả năng ngập/)).toBeInTheDocument()
+
+    view.rerender(<FloodCard data={{ ...data, model: { ...model,
+      rain: { ...rain, validUntil: expiredAt },
+      alerts: model.alerts.map(alert => alert.type === 'FLOOD_WATCH' ? { ...alert, validUntil: expiredAt } : alert),
+    } }} isLoading={false} />)
+    expect(screen.queryByText(/67\/100|Lưu ý khả năng ngập/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Dữ liệu mưa đang thiếu hoặc đã hết hạn/)).toBeInTheDocument()
+    expect(screen.getByText(/Cộng đồng ghi nhận ngập gần đây/)).toBeInTheDocument()
   })
 })
 

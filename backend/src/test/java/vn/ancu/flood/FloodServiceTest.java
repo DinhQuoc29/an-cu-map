@@ -3,12 +3,13 @@ package vn.ancu.flood;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.time.LocalDate;
+import vn.ancu.flood.model.FloodModelService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 class FloodServiceTest {
     private final FloodPointRepository repository = mock(FloodPointRepository.class);
-    private final FloodService service = new FloodService(repository);
+    private final FloodService service = new FloodService(repository, mock(FloodModelService.class));
 
     @Test
     void noEvidenceDoesNotMeanLowRisk() {

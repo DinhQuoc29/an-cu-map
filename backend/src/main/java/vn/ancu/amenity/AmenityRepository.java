@@ -9,6 +9,17 @@ import java.util.List;
 public interface AmenityRepository extends JpaRepository<Amenity, Long> {
 
     @Query(value = """
+            SELECT category, count(*) AS count,
+                min(ST_Distance(geom, ST_MakePoint(:lng, :lat)::geography)) AS "nearestDistanceM"
+            FROM amenity
+            WHERE category IN ('hospital', 'clinic', 'school', 'market', 'supermarket')
+              AND ST_DWithin(geom, ST_MakePoint(:lng, :lat)::geography, :radiusM)
+            GROUP BY category
+            """, nativeQuery = true)
+    List<AmenityStatsRow> summarizeNearby(@Param("lat") double lat, @Param("lng") double lng,
+                                          @Param("radiusM") double radiusM);
+
+    @Query(value = """
             SELECT
                 id,
                 category,

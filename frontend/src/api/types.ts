@@ -57,6 +57,14 @@ export interface AmenityItem {
 export interface AmenitiesResponse {
   items: AmenityItem[]
   radiusM: number
+  accessScore?: number | null
+  categoryStats?: AmenityCategoryStats[]
+}
+
+export interface AmenityCategoryStats {
+  category: AmenityCategory
+  count: number
+  nearestDistanceM: number | null
 }
 
 // ─── Air Quality ─────────────────────────────────────────────────────────────
@@ -80,6 +88,25 @@ export interface FloodRiskResponse {
   evidence: FloodEvidence[]
   assessmentStatus: 'INSUFFICIENT_DATA' | 'HISTORICAL_EVIDENCE'
   radiusM: number
+  model?: FloodModelAssessment | null
+}
+
+export interface FloodModelAssessment {
+  version: string
+  availability: 'AVAILABLE' | 'TERRAIN_UNAVAILABLE' | 'RAIN_UNAVAILABLE' | 'INPUTS_UNAVAILABLE'
+  signalIndex: number | null
+  level: 'LOW_SIGNAL' | 'WATCH' | 'ELEVATED' | null
+  terrain: { localMedianM: number; surroundingMedianM: number; relativeLowM: number; importedAt: string } | null
+  rain: { past24hMm: number; forecast6hMm: number; forecastPeak1hMm: number; windowStart: string; fetchedAt: string; validUntil: string } | null
+  historicalEventDays: number
+  alerts: FloodAlert[]
+}
+
+export interface FloodAlert {
+  type: 'RAIN_SIGNAL' | 'FLOOD_WATCH' | 'COMMUNITY_VERIFIED'
+  sourceType: 'MODELED' | 'VERIFIED'
+  validUntil: string
+  reportCount: number | null
 }
 
 export interface FloodEvidence {
@@ -93,9 +120,28 @@ export interface FloodEvidence {
   distanceM: number
 }
 
+export interface CommunityFloodReport {
+  id: number
+  lat: number
+  lng: number
+  severity: FloodSeverity
+  depthCm: number | null
+  createdAt: string
+  expiresAt: string
+  confirmCount: number
+  status: 'PENDING' | 'VERIFIED'
+  canConfirm: boolean
+}
+
 // ─── Routing ─────────────────────────────────────────────────────────────────
 
 export type TravelMode = 'motor_scooter' | 'auto' | 'bicycle' | 'pedestrian'
+
+export interface CommuteDestination {
+  lat: number
+  lng: number
+  label: string
+}
 
 export interface RouteResult {
   mode: TravelMode

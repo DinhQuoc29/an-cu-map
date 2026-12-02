@@ -1,7 +1,6 @@
 import { vi } from '@/lib/i18n'
 import { formatDuration, formatDistance } from '@/lib/geo'
-import type { RouteResult, TravelMode } from '@/api/types'
-import type { LatLng } from '@/lib/geo'
+import type { CommuteDestination, RouteResult, TravelMode } from '@/api/types'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import CommuteInput from './CommuteInput'
 import SourceBadge from '@/components/common/SourceBadge'
@@ -10,7 +9,8 @@ import ConfidenceBadge from '@/components/common/ConfidenceBadge'
 interface CommuteCardProps {
   data: RouteResult[] | null
   isLoading: boolean
-  onDestChange: (dest: LatLng | null) => void
+  onDestChange: (dest: CommuteDestination | null) => void
+  destination?: CommuteDestination | null
   onModeChange: (mode: TravelMode) => void
   currentMode: TravelMode
   hasDest: boolean
@@ -29,6 +29,7 @@ export default function CommuteCard({
   data,
   isLoading,
   onDestChange,
+  destination,
   onModeChange,
   currentMode,
   hasDest,
@@ -41,6 +42,7 @@ export default function CommuteCard({
       {/* Luôn hiện CommuteInput để có thể đổi điểm đến */}
       <CommuteInput
         onDestChange={onDestChange}
+        destination={destination}
         onModeChange={onModeChange}
         currentMode={currentMode}
       />

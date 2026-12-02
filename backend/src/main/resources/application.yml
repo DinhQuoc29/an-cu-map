@@ -52,6 +52,12 @@ geocoding:
   photon:
     base-url: ${PHOTON_BASE_URL:https://photon.komoot.io}
 
+# Flood rainfall forecast
+flood:
+  rain:
+    enabled: ${FLOOD_RAIN_ENABLED:true}
+    base-url: ${FLOOD_WEATHER_BASE_URL:https://api.open-meteo.com}
+
 # OpenAQ
 openaq:
   base-url: https://api.openaq.org/v3

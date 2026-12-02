@@ -1,18 +1,26 @@
-import { useState, useCallback } from 'react'
-import type { LatLng } from '@/lib/geo'
-import type { TravelMode, ReportParams } from '@/api/types'
+import { isInsideHanoi, type LatLng } from '@/lib/geo'
+import type { CommuteDestination, TravelMode } from '@/api/types'
 import { vi } from '@/lib/i18n'
-import { useReport } from '@/hooks/useReport'
+import { toReportParams, useReport } from '@/hooks/useReport'
+import { useFloodAssessment } from '@/hooks/useFloodAssessment'
 import FloodCard from './FloodCard'
 import AirQualityCard from './AirQualityCard'
 import CommuteCard from './CommuteCard'
 import AmenityCard from './AmenityCard'
 import CardErrorBoundary from '@/components/common/CardErrorBoundary'
+import CommunityFloodCard from './CommunityFloodCard'
 
 interface ReportSheetProps {
   location: LatLng | null
   isOpen: boolean
   onClose: () => void
+  destination: CommuteDestination | null
+  mode: TravelMode
+  onDestination: (destination: CommuteDestination | null) => void
+  onMode: (mode: TravelMode) => void
+  onAddLocation: () => void
+  onShowIsochrone: () => void
+  comparisonState: 'available' | 'saved' | 'full'
 }
 
 /**
@@ -20,52 +28,20 @@ interface ReportSheetProps {
  * Wire tất cả card vào /api/report thật.
  * Mỗi card được bọc trong CardErrorBoundary — một card lỗi không sập cả báo cáo.
  */
-export default function ReportSheet({ location, isOpen, onClose }: ReportSheetProps) {
-  const isVisible = isOpen && location !== null
-
-  // State điểm đến và phương tiện cho commute
-  const [commuteDest, setCommuteDest] = useState<LatLng | null>(null)
-  const [commuteMode, setCommuteMode] = useState<TravelMode>('motor_scooter')
-
-  // Reset commute khi đổi vị trí
-  const handleDestChange = useCallback((dest: LatLng | null) => {
-    setCommuteDest(dest)
-  }, [])
-
-  const handleModeChange = useCallback((mode: TravelMode) => {
-    setCommuteMode(mode)
-    // Nếu đã có điểm đến → trigger refetch bằng cách đổi params
-    // TanStack Query tự detect queryKey thay đổi
-  }, [])
-
-  // Tạo params cho useReport
-  const reportParams: ReportParams | null = location
-    ? {
-        lat: location.lat,
-        lng: location.lng,
-        ...(commuteDest
-          ? { destLat: commuteDest.lat, destLng: commuteDest.lng, mode: commuteMode }
-          : {}),
-      }
-    : null
-
-  const { data, isLoading, isFetching, refetch } = useReport(reportParams)
+export default function ReportSheet({ location, isOpen, onClose, destination, mode, onDestination, onMode,
+  onAddLocation, onShowIsochrone, comparisonState }: ReportSheetProps) {
+  const { data, isLoading, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
+  const flood = useFloodAssessment(isOpen ? location : null)
+  if (!isOpen || !location) return null
 
   return (
     <>
       {/* Overlay mờ phía sau */}
-      {isVisible && (
-        <div
-          className="pointer-events-none fixed inset-0 bg-black/20 z-40"
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
+      <div className="pointer-events-none fixed inset-0 bg-black/20 z-40" aria-hidden="true" />
 
       <div
-        className={`bottom-sheet ${isVisible ? 'bottom-sheet--visible' : 'bottom-sheet--hidden'}`}
-        role={isVisible ? 'dialog' : undefined}
-        aria-modal={isVisible ? 'true' : undefined}
+        className="bottom-sheet bottom-sheet--visible"
+        role="dialog"
         aria-label={vi.report.title}
       >
         {/* Drag handle */}
@@ -75,11 +51,9 @@ export default function ReportSheet({ location, isOpen, onClose }: ReportSheetPr
         <div className="flex items-center justify-between px-4 pb-2">
           <div>
             <h2 className="text-base font-bold text-gray-900">{vi.report.title}</h2>
-            {location && (
-              <p className="text-xs text-gray-400 font-mono mt-0.5">
-                {vi.report.coords(location.lat, location.lng)}
-              </p>
-            )}
+            <p className="text-xs text-gray-500 font-mono mt-0.5">
+              {vi.report.coords(location.lat, location.lng)}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -92,11 +66,25 @@ export default function ReportSheet({ location, isOpen, onClose }: ReportSheetPr
           </button>
         </div>
 
+        <div className="flex flex-wrap gap-2 px-4 pb-3 text-sm">
+          <button type="button" onClick={onAddLocation} disabled={comparisonState !== 'available'}
+            className="rounded-lg bg-primary-50 px-3 py-2 font-medium text-primary-700 disabled:bg-gray-100 disabled:text-gray-500">
+            {comparisonState === 'saved' ? vi.compare.added : comparisonState === 'full' ? vi.compare.full : vi.compare.add}
+          </button>
+          {isInsideHanoi(location) && <button type="button" onClick={onShowIsochrone}
+            className="rounded-lg bg-primary-50 px-3 py-2 font-medium text-primary-700">
+            {vi.isochrone.show}
+          </button>}
+        </div>
+
         {/* Cards báo cáo */}
-        {location && (
           <div className="px-4 pb-8 space-y-3">
             <CardErrorBoundary label="nguy cơ ngập">
-              <FloodCard data={data?.floodRisk ?? null} isLoading={isLoading} />
+              <FloodCard data={flood.data ?? data?.floodRisk ?? null} isLoading={!flood.data && !data?.floodRisk && (isLoading || flood.isLoading)} />
+            </CardErrorBoundary>
+
+            <CardErrorBoundary label={vi.communityFlood.title}>
+              <CommunityFloodCard key={`${location.lat},${location.lng}`} location={location} />
             </CardErrorBoundary>
 
             <CardErrorBoundary label="chất lượng không khí">
@@ -106,12 +94,13 @@ export default function ReportSheet({ location, isOpen, onClose }: ReportSheetPr
             <CardErrorBoundary label="thời gian di chuyển">
               <CommuteCard
                 data={data?.commute ?? null}
-                isLoading={isFetching && commuteDest !== null}
+                isLoading={isFetching && destination !== null}
                 onRetry={() => { void refetch() }}
-                onDestChange={handleDestChange}
-                onModeChange={handleModeChange}
-                currentMode={commuteMode}
-                hasDest={commuteDest !== null}
+                onDestChange={onDestination}
+                onModeChange={onMode}
+                currentMode={mode}
+                destination={destination}
+                hasDest={destination !== null}
               />
             </CardErrorBoundary>
 
@@ -119,7 +108,6 @@ export default function ReportSheet({ location, isOpen, onClose }: ReportSheetPr
               <AmenityCard data={data?.amenities ?? null} isLoading={isLoading} />
             </CardErrorBoundary>
           </div>
-        )}
       </div>
     </>
   )

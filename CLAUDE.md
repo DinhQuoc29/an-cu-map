@@ -249,3 +249,30 @@ OPEN_METEO_BASE_URL=https://air-quality-api.open-meteo.com
   khóa vị trí chính xác vào database, không dùng chung kết quả cho cả ô 500 m.
 - `/api/health` kiểm tra database và Valhalla. Compose profile `app` đóng gói
   backend và nginx/frontend tại cổng 8088. Xem `docs/mvp-validation.md`.
+
+## Giai đoạn 2
+
+- `/api/flood/reports` nhận và trả báo cáo cộng đồng trong vùng bản đồ Hà Nội.
+  `POST /api/flood/reports/{id}/confirm` ghi một lượt theo mã trình duyệt ẩn danh.
+  Hai mã khác tác giả đưa báo cáo sang `VERIFIED`. Đây là xác nhận cộng đồng.
+  Báo cáo hết hiệu lực sau 24 giờ. Tác vụ định kỳ đánh dấu `EXPIRED` và xóa dấu
+  nhận dạng của người gửi và người xác nhận. IP dùng để giới hạn tần suất trong
+  bộ nhớ. Chỉ bật `FLOOD_TRUST_PROXY` khi nginx ghi đè `X-Real-IP`.
+- `/api/routing/isochrone?lat=&lng=&mode=` trả GeoJSON 15 và 30 phút của Valhalla.
+  Màn hình so sánh giữ tối đa ba vị trí trong phiên mở trang và dùng cùng điểm
+  đến, cùng phương tiện cho tất cả.
+- Thống kê tiện ích lấy tất cả điểm OSM trong bán kính 2 km. Điểm tổng hợp là
+  trung bình của năm nhóm có trọng số bằng nhau. Mỗi nhóm lấy khoảng cách đường
+  chim bay gần nhất rồi tính `100 × max(0, 1 − khoảng cách / 2.000 m)`.
+  Nhóm trống được tính 0, báo cáo trống cả năm nhóm có điểm `null`.
+
+## Giai đoạn 3
+
+- Flyway V7 tạo hai bảng lưới. Script `data/scripts/import_flood_terrain.py --apply` nhập
+  độ cao tương đối từ Copernicus GLO-30. Backend cập nhật lượng mưa Open-Meteo khoảng
+  mỗi giờ theo 48 ô cố định, với thời hạn dữ liệu 90 phút.
+- `/api/v1/flood/assessment` trả lịch sử, nguồn đầu vào và chỉ số thử nghiệm khi đủ
+  dữ liệu. `/api/v1/flood/alerts` trả cảnh báo theo tọa độ. Cảnh báo mưa có nguồn
+  mô hình, cảnh báo ngập được xác nhận có nguồn cộng đồng và hết hạn theo báo cáo.
+- Báo cáo vị trí dùng API ngập riêng để cập nhật khi người dùng giữ báo cáo mở.
+  Xem [công thức, giới hạn và cách vận hành](docs/flood-model.md).

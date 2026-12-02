@@ -56,6 +56,9 @@ services:
       DB_USER: ${DB_USER:-ancu}
       DB_PASSWORD: ${DB_PASSWORD:-changeme}
       VALHALLA_URL: http://valhalla:8002
+      FLOOD_TRUST_PROXY: 'true'
+      FLOOD_RAIN_ENABLED: ${FLOOD_RAIN_ENABLED:-true}
+      FLOOD_WEATHER_BASE_URL: ${FLOOD_WEATHER_BASE_URL:-https://api.open-meteo.com}
       PHOTON_BASE_URL: ${PHOTON_BASE_URL:-https://photon.komoot.io}
       OPEN_METEO_BASE_URL: ${OPEN_METEO_BASE_URL:-https://air-quality-api.open-meteo.com}
       SPRING_PROFILES_ACTIVE: prod
@@ -65,7 +68,15 @@ services:
       valhalla:
         condition: service_healthy
     healthcheck:
-      test: [CMD, curl, -fsS, http://localhost:8080/api/health]
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /api/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3;
+          read -r status <&3;
+          [[ "$$status" == "HTTP/1.1 200 "* ]]
       interval: 30s
       timeout: 10s
       start_period: 60s

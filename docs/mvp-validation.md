@@ -62,8 +62,8 @@ database tạm, không sửa database phát triển.
 
 ## Giới hạn còn lại
 
-- 20 ghi nhận lịch sử có nguồn: 5 giao lộ đã đối chiếu tọa độ OSM; 15 ghi nhận
-  chỉ nêu đường/khu vực, chờ kiểm tra vị trí trước khi nhập.
+- Cập nhật 23/11/2026: 33 ghi nhận lịch sử có nguồn. 19 ghi nhận đã đối chiếu
+  vị trí với OSM, 14 ghi nhận chờ kiểm tra vị trí. Xem [nguồn và cách nhập](../data/flood_history/README.md).
 - Không có mô hình xác suất ngập đã hiệu chỉnh. `riskScore=null` có chủ đích.
 - Chưa tích hợp dữ liệu hiện trạng HSDC/iHanoi hoặc OpenAQ.
 - Thời gian Valhalla chưa tính ùn tắc. Dữ liệu graph hiện là extract Hà Nội.

@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, type KeyboardEvent } from 'react'
 import { useGeocode } from '@/hooks/useGeocode'
-import type { GeocodeResult, TravelMode } from '@/api/types'
-import type { LatLng } from '@/lib/geo'
+import type { CommuteDestination, GeocodeResult, TravelMode } from '@/api/types'
 import { vi } from '@/lib/i18n'
 
 interface CommuteInputProps {
-  onDestChange: (dest: LatLng | null) => void
+  onDestChange: (dest: CommuteDestination | null) => void
+  destination?: CommuteDestination | null
   onModeChange: (mode: TravelMode) => void
   currentMode: TravelMode
 }
@@ -22,27 +22,28 @@ const MODES: { key: TravelMode; icon: string }[] = [
  * Thanh nhập điểm đến + chọn phương tiện cho CommuteCard.
  * Dùng lại cùng logic tìm kiếm với SearchBar (useGeocode).
  */
-export default function CommuteInput({ onDestChange, onModeChange, currentMode }: CommuteInputProps) {
-  const [query, setQuery] = useState('')
+export default function CommuteInput({ onDestChange, onModeChange, currentMode, destination }: CommuteInputProps) {
+  const [draft, setDraft] = useState('')
+  const query = destination?.label ?? draft
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const { data: results, isLoading, isError, isDebouncing } = useGeocode(query)
+  const { data: results, isLoading, isError, isDebouncing } = useGeocode(isOpen ? query : '')
 
   useEffect(() => {
     setActiveIndex(-1)
   }, [query])
 
   function handleSelect(result: GeocodeResult) {
-    setQuery(result.displayName)
+    setDraft(destination === undefined ? result.displayName : '')
     setIsOpen(false)
-    onDestChange({ lat: result.lat, lng: result.lng })
+    onDestChange({ lat: result.lat, lng: result.lng, label: result.displayName })
     inputRef.current?.blur()
   }
 
   function handleClear() {
-    setQuery('')
+    setDraft('')
     setIsOpen(false)
     onDestChange(null)
   }
@@ -55,7 +56,7 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActiveIndex((i) => Math.max(i - 1, 0))
-    } else if (e.key === 'Enter' && activeIndex >= 0) {
+    } else if (e.key === 'Enter' && !isDebouncing && !isLoading && activeIndex >= 0) {
       const result = results[activeIndex]
       if (result) handleSelect(result)
     } else if (e.key === 'Escape') {
@@ -75,12 +76,12 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode }
             value={query}
             onChange={(e) => {
               const value = e.target.value
-              setQuery(value)
+              setDraft(value)
               setIsOpen(value.trim().length >= 3)
               onDestChange(null)
             }}
             onKeyDown={handleKeyDown}
-            onFocus={() => query.trim().length >= 3 && setIsOpen(true)}
+            onFocus={() => !destination && query.trim().length >= 3 && setIsOpen(true)}
             onBlur={() => setIsOpen(false)}
             placeholder="Nhập điểm đến (nơi làm, học…)"
             className="min-w-0 flex-1 text-sm outline-none bg-transparent placeholder-gray-400"

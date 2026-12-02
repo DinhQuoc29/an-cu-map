@@ -5,7 +5,7 @@ import type { LatLng } from '@/lib/geo'
 import { vi } from '@/lib/i18n'
 
 interface SearchBarProps {
-  onSelect: (pos: LatLng) => void
+  onSelect: (pos: LatLng, label: string) => void
 }
 
 /**
@@ -29,7 +29,7 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
   function handleSelect(result: GeocodeResult) {
     setQuery(result.displayName)
     setIsOpen(false)
-    onSelect({ lat: result.lat, lng: result.lng })
+    onSelect({ lat: result.lat, lng: result.lng }, result.displayName)
     inputRef.current?.blur()
   }
 

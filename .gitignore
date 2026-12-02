@@ -53,5 +53,6 @@ Thumbs.db
 *.log
 logs/
 __pycache__/
+/data/terrain/cache/
 *.pyc
 

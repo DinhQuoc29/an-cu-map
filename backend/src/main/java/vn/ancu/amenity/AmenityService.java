@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +43,19 @@ public class AmenityService {
                 .sorted(Comparator.comparingDouble(AmenityItemDto::distanceM))
                 .collect(Collectors.toList());
 
-        return new AmenitiesResponseDto(items, DEFAULT_RADIUS_M);
+        Map<String, AmenityStatsRow> counts = repository.summarizeNearby(lat, lng, DEFAULT_RADIUS_M).stream()
+                .collect(Collectors.toMap(AmenityStatsRow::getCategory, row -> row));
+        List<AmenityCategoryStats> stats = CATEGORIES.stream().map(category -> {
+            AmenityStatsRow row = counts.get(category);
+            return row == null ? new AmenityCategoryStats(category, 0, null)
+                    : new AmenityCategoryStats(category, row.getCount(), row.getNearestDistanceM());
+        }).toList();
+
+        double meanProximity = stats.stream()
+                .mapToDouble(stat -> stat.nearestDistanceM() == null ? 0
+                        : Math.max(0, 1 - stat.nearestDistanceM() / DEFAULT_RADIUS_M))
+                .average().orElse(0);
+        Integer score = counts.isEmpty() ? null : (int) Math.round(100 * meanProximity);
+        return new AmenitiesResponseDto(items, DEFAULT_RADIUS_M, score, stats);
     }
 }

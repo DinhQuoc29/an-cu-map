@@ -2,6 +2,7 @@ package vn.ancu.routing;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +33,24 @@ public class ValhallaClient {
     ) {
         this.webClient = builder.baseUrl(valhallaUrl).build();
         this.timeoutSeconds = timeoutSeconds;
+    }
+
+    public Mono<JsonNode> isochrone(double lat, double lng, String mode) {
+        var body = Map.of(
+                "locations", List.of(Map.of("lat", lat, "lon", lng)),
+                "costing", mode,
+                "contours", List.of(Map.of("time", 15), Map.of("time", 30)),
+                "polygons", true
+        );
+        return webClient.post().uri("/isochrone").bodyValue(body).retrieve()
+                .bodyToMono(JsonNode.class)
+                .timeout(Duration.ofSeconds(timeoutSeconds))
+                .filter(result -> "FeatureCollection".equals(result.path("type").asText())
+                        && result.path("features").isArray() && !result.path("features").isEmpty())
+                .onErrorResume(ex -> {
+                    log.warn("Valhalla isochrone error (mode={}): {}", mode, ex.getClass().getSimpleName());
+                    return Mono.empty();
+                });
     }
 
     /**

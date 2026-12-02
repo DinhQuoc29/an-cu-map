@@ -40,6 +40,22 @@ export default function AmenityCard({ data, isLoading }: AmenityCardProps) {
     <div className="report-card">
       <h3 className="text-sm font-semibold text-gray-800 mb-2">{vi.amenity.title}</h3>
 
+      {data.accessScore != null && !!data.categoryStats?.length && (
+        <details className="mb-3 rounded-lg bg-primary-50 p-2.5 text-sm text-gray-800">
+          <summary className="cursor-pointer font-semibold">{vi.amenity.score} · {data.accessScore}/100</summary>
+          <p className="mt-2 text-xs text-gray-700">{vi.amenity.formula}</p>
+          <dl className="mt-2 space-y-1 text-xs">
+            {data.categoryStats.map(stat => (
+              <div className="flex flex-wrap justify-between gap-x-2" key={stat.category}>
+                <dt>{vi.amenity.categories[stat.category]}</dt>
+                <dd>{vi.amenity.count(stat.count)}{stat.nearestDistanceM !== null &&
+                  ` · ${vi.amenity.nearest(formatDistance(stat.nearestDistanceM))}`}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+
       <ul className="space-y-1.5">
         {data.items.map((item) => (
           <li key={item.id} className="flex items-center gap-2 text-sm">
