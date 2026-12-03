@@ -15,7 +15,7 @@ public class AmenityService {
     private static final int DEFAULT_LIMIT = 3;
 
     private static final List<String> CATEGORIES = Arrays.asList(
-            "hospital", "clinic", "school", "market", "supermarket"
+            "hospital", "clinic", "school", "market", "supermarket", "fuel"
     );
 
     private final AmenityRepository repository;

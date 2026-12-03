@@ -153,8 +153,8 @@ class AnCuApplicationTests {
             jdbc.update(add, lng);
         }
         var response = amenities.findNearby(21.03, 105.85);
-        assertThat(response.accessScore()).isEqualTo(20);
-        assertThat(response.categoryStats()).hasSize(5);
+        assertThat(response.accessScore()).isEqualTo(17);
+        assertThat(response.categoryStats()).hasSize(6);
         var school = response.categoryStats().stream().filter(stat -> "school".equals(stat.category())).findFirst().orElseThrow();
         assertThat(school.count()).isEqualTo(4);
         assertThat(school.nearestDistanceM()).isZero();

@@ -12,6 +12,7 @@ interface AmenityCardProps {
 
 /** Icon cho từng loại tiện ích */
 const CATEGORY_ICONS: Record<AmenityCategory, string> = {
+  fuel: '⛽',
   hospital:    '🏥',
   clinic:      '🩺',
   school:      '🏫',

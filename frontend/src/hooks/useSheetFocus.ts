@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 /** Keep keyboard focus inside an open sheet and restore it when the sheet closes. */
-export default function useSheetFocus<T extends HTMLElement, D extends HTMLElement = HTMLDivElement>(isOpen: boolean) {
+export default function useSheetFocus<T extends HTMLElement, D extends HTMLElement = HTMLDivElement>(isOpen: boolean, trapFocus = true) {
   const dialogRef = useRef<D | null>(null)
   const focusTargetRef = useRef<T | null>(null)
 
@@ -13,7 +13,7 @@ export default function useSheetFocus<T extends HTMLElement, D extends HTMLEleme
     focusTargetRef.current?.focus()
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Tab') return
+      if (!trapFocus || event.key !== 'Tab') return
 
       const dialog = dialogRef.current
       if (!dialog) return
@@ -54,7 +54,7 @@ export default function useSheetFocus<T extends HTMLElement, D extends HTMLEleme
       document.removeEventListener('keydown', handleKeyDown)
       if (returnFocusTarget?.isConnected) returnFocusTarget.focus()
     }
-  }, [isOpen])
+  }, [isOpen, trapFocus])
 
   return { dialogRef, focusTargetRef }
 }

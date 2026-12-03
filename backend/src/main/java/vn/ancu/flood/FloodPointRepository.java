@@ -13,6 +13,7 @@ public interface FloodPointRepository extends JpaRepository<FloodPoint, Long> {
             SELECT
                 id, location_label AS locationLabel, event_date AS eventDate,
                 source_name AS sourceName, source_url AS sourceUrl,
+                ST_Y(geom::geometry) AS lat, ST_X(geom::geometry) AS lng,
                 depth_cm AS depthCm, location_precision_m AS locationPrecisionM,
                 ST_Distance(geom, ST_MakePoint(:lng, :lat)::geography) AS distanceM
             FROM flood_point

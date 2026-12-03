@@ -65,6 +65,7 @@ BATCH_SIZE = 5000
 
 # Ánh xạ tag OSM → (category, subcategory) — khớp amenity.lua (osm2pgsql)
 AMENITY_TAGS = {
+    "fuel": ("fuel", None),
     "hospital": ("hospital", None),
     "clinic": ("clinic", None),
     "doctors": ("clinic", "doctors"),
@@ -196,6 +197,7 @@ def flush(conn, rows):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pbf", required=True, help="Đường dẫn file .osm.pbf (Việt Nam)")
+    ap.add_argument("--category", choices=sorted({v[0] for v in AMENITY_TAGS.values()} | {v[0] for v in SHOP_TAGS.values()}), help="Import only this category")
     args = ap.parse_args()
 
     pbf = Path(args.pbf)
@@ -208,6 +210,8 @@ def main():
     # Locations cho way và area từ closed ways/multipolygon relations.
     handler.apply_file(str(pbf), locations=True, idx="flex_mem")
 
+    if args.category:
+        handler.rows = [row for row in handler.rows if row[2] == args.category]
     total = len(handler.rows)
     print(f"Đã tìm thấy {total} tiện ích hợp lệ trong Hà Nội.")
     if total == 0:

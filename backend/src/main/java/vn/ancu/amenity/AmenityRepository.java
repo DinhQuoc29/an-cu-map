@@ -12,7 +12,7 @@ public interface AmenityRepository extends JpaRepository<Amenity, Long> {
             SELECT category, count(*) AS count,
                 min(ST_Distance(geom, ST_MakePoint(:lng, :lat)::geography)) AS "nearestDistanceM"
             FROM amenity
-            WHERE category IN ('hospital', 'clinic', 'school', 'market', 'supermarket')
+            WHERE category IN ('hospital', 'clinic', 'school', 'market', 'supermarket', 'fuel')
               AND ST_DWithin(geom, ST_MakePoint(:lng, :lat)::geography, :radiusM)
             GROUP BY category
             """, nativeQuery = true)

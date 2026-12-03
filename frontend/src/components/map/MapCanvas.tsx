@@ -1,9 +1,9 @@
-import { Marker } from 'react-map-gl/maplibre'
+import FloodLayer from './FloodLayer'
 import MapView from './MapView'
 import AmenityLayer from './AmenityLayer'
 import IsochroneLayer from './IsochroneLayer'
 import type { Isochrone } from '@/api/isochrone'
-import type { AmenityItem, CommunityFloodReport } from '@/api/types'
+import type { AmenityItem, CommunityFloodReport, FloodEvidence } from '@/api/types'
 import type { LatLng } from '@/lib/geo'
 import { vi } from '@/lib/i18n'
 
@@ -14,6 +14,8 @@ interface MapCanvasProps {
   isochrone?: Isochrone
   floodReports?: CommunityFloodReport[]
   amenityItems?: AmenityItem[]
+  floodEvidence?: FloodEvidence[]
+  panelOpen?: boolean
 }
 
 export default function MapCanvas({
@@ -23,19 +25,18 @@ export default function MapCanvas({
   isochrone,
   floodReports,
   amenityItems,
+  floodEvidence,
+  panelOpen,
 }: MapCanvasProps) {
   return (
-    <MapView onLocationSelect={onLocationSelect} selectedLocation={selectedLocation} center={center}>
+    <MapView onLocationSelect={onLocationSelect} selectedLocation={selectedLocation} center={center} panelOpen={panelOpen}>
       {isochrone && <IsochroneLayer data={isochrone} />}
-      {floodReports?.filter(report => report.status === 'VERIFIED').map(report => (
-        <Marker key={report.id} latitude={report.lat} longitude={report.lng} anchor="center">
-          <button type="button" aria-label={vi.communityFlood.verified} title={vi.communityFlood.verified}
-            className="ancu-flood-marker flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-cyan-700 text-white shadow-md"
-            onClick={event => { event.stopPropagation(); onLocationSelect(report) }}>
-            <span aria-hidden="true">🌊</span>
-          </button>
-        </Marker>
-      ))}
+      <FloodLayer evidence={floodEvidence ?? []} reports={floodReports ?? []} />
+      {selectedLocation && <details className="flood-legend">
+        <summary>{vi.flood.mapLegend}</summary>
+        <p><span className="text-amber-700">◷</span> {vi.flood.mapHistorical}</p>
+        <p><span className="text-cyan-700">≈</span> {vi.flood.mapCommunity}</p>
+      </details>}
       {selectedLocation && amenityItems && <AmenityLayer items={amenityItems} />}
     </MapView>
   )

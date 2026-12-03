@@ -27,8 +27,8 @@ function commuteValue(report: LocationReport) {
 
 export default function CompareSheet({ locations, destination, mode, onDestination, onMode, onRemove, onClose }: Props) {
   const labels = vi.compare
-  const { dialogRef, focusTargetRef: closeButtonRef } = useSheetFocus<HTMLButtonElement>(true)
-  const [expanded, setExpanded] = useState(true)
+  const { dialogRef, focusTargetRef: closeButtonRef } = useSheetFocus<HTMLButtonElement>(true, false)
+  const [expanded, setExpanded] = useState(false)
   const reports = useQueries({ queries: locations.map(location => ({
     ...reportOptions(toReportParams(location, destination, mode)), enabled: locations.length >= 2,
   })) })
@@ -41,8 +41,8 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
 
   return (
     <div ref={dialogRef} id="compare-sheet"
-      className={`bottom-sheet bottom-sheet--visible px-4 pb-6 ${expanded ? 'bottom-sheet--expanded' : 'bottom-sheet--collapsed'}`}
-      role="dialog" aria-modal="true" aria-labelledby="compare-sheet-title" tabIndex={-1}
+      className={`bottom-sheet compare-panel ${expanded ? 'bottom-sheet--expanded' : 'bottom-sheet--collapsed'}`}
+      role="dialog" aria-labelledby="compare-sheet-title" tabIndex={-1}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.preventDefault()
@@ -50,12 +50,15 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
           onClose()
         }
       }}>
+      <div className="panel-heading">
       <SheetHandle expanded={expanded} onExpandedChange={setExpanded} controlsId="compare-sheet-content" />
-      <div id="compare-sheet-content">
-      <div className="mb-3 flex items-center justify-between gap-2">
+
+      <div className="flex items-center justify-between gap-2 px-4 pb-3">
         <h2 id="compare-sheet-title" className="font-bold text-gray-900">{labels.title}</h2>
-        <button ref={closeButtonRef} type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-gray-600">{vi.report.close}</button>
+        <button ref={closeButtonRef} type="button" onClick={onClose} className="panel-close">{vi.report.close}</button>
       </div>
+      </div>
+      <div id="compare-sheet-content" className="panel-body">
       {locations.length < 2 && (
         <p className="mb-3 text-sm text-gray-700">{labels.empty}</p>
       )}

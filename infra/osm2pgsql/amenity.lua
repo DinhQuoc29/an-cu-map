@@ -16,6 +16,7 @@ tables.amenity = osm2pgsql.define_node_table('amenity', {
 
 -- Ánh xạ tag OSM → category/subcategory
 local category_map = {
+    { amenity = 'fuel', category = 'fuel', subcategory = nil },
     -- Bệnh viện / phòng khám
     { amenity = 'hospital',   category = 'hospital',    subcategory = nil },
     { amenity = 'clinic',     category = 'clinic',      subcategory = nil },

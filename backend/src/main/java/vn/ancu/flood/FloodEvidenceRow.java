@@ -11,4 +11,6 @@ public interface FloodEvidenceRow {
     Integer getDepthCm();
     Integer getLocationPrecisionM();
     Double getDistanceM();
+    Double getLat();
+    Double getLng();
 }

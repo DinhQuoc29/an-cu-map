@@ -19,7 +19,7 @@ public class FloodService {
         var evidence = repository.findActiveNearby(lat, lng, SEARCH_RADIUS_M).stream()
                 .map(row -> new FloodEvidenceDto(row.getId(), row.getLocationLabel(), row.getEventDate(),
                         row.getSourceName(), row.getSourceUrl(), row.getDepthCm(),
-                        row.getLocationPrecisionM(), row.getDistanceM()))
+                        row.getLocationPrecisionM(), row.getDistanceM(), row.getLat(), row.getLng()))
                 .toList();
         long eventDays = evidence.stream().map(FloodEvidenceDto::eventDate).distinct().count();
         var model = modelService.assess(lat, lng, eventDays, SEARCH_RADIUS_M);

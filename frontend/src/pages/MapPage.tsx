@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useCallback } from 'react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import CardErrorBoundary from '@/components/common/CardErrorBoundary'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
@@ -9,6 +9,7 @@ import IsochroneLegend from '@/components/map/IsochroneLegend'
 import { fetchIsochrone } from '@/api/isochrone'
 import type { CommuteDestination, TravelMode } from '@/api/types'
 import { useAmenities } from '@/hooks/useAmenities'
+import { useFloodAssessment } from '@/hooks/useFloodAssessment'
 import { useCommunityFlood } from '@/hooks/useCommunityFlood'
 import type { LatLng } from '@/lib/geo'
 import { vi } from '@/lib/i18n'
@@ -31,16 +32,6 @@ export default function MapPage() {
   const [showIsochrone, setShowIsochrone] = useState(false)
   const [destination, setDestination] = useState<CommuteDestination | null>(null)
   const [mode, setMode] = useState<TravelMode>('motor_scooter')
-  const backgroundRef = useRef<HTMLElement | null>(null)
-  const modalOpen = isReportOpen || isCompareOpen
-
-  useLayoutEffect(() => {
-    const background = backgroundRef.current
-    if (!background) return
-    background.inert = modalOpen
-    return () => { background.inert = false }
-  }, [modalOpen])
-
   const origin = showIsochrone ? selectedLocation : null
   const isochrone = useQuery({
     queryKey: ['isochrone', origin?.id, mode],
@@ -54,6 +45,7 @@ export default function MapPage() {
     selectedLocation?.lng ?? null,
   )
   const floodReports = useCommunityFlood(selectedLocation)
+  const flood = useFloodAssessment(selectedLocation)
 
   const handleLocationSelect = useCallback((pos: LatLng, label: string | null = null) => {
     setSelectedLocation({ ...pos, id: locationId(pos), label })
@@ -75,8 +67,8 @@ export default function MapPage() {
     ? 'saved' : savedLocations.length >= 3 ? 'full' : 'available'
 
   return (
-    <div className="map-page relative w-screen overflow-hidden">
-      <main ref={backgroundRef} className="absolute inset-0" aria-hidden={modalOpen || undefined}>
+    <div className={`map-page relative w-screen overflow-hidden ${isReportOpen || isCompareOpen ? 'map-page--panel' : ''}`}>
+      <main className="absolute inset-0">
       {/* Bản đồ toàn màn hình */}
       <CardErrorBoundary fallback={(
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-center" role="alert">
@@ -97,13 +89,15 @@ export default function MapPage() {
             center={mapCenter}
             isochrone={origin ? isochrone.data : undefined}
             floodReports={floodReports.data}
+            floodEvidence={flood.data?.evidence}
+            panelOpen={isReportOpen || isCompareOpen}
             amenityItems={selectedLocation ? amenitiesQuery.data?.items : undefined}
           />
         </Suspense>
       </CardErrorBoundary>
 
       {/* Thanh tìm kiếm nổi trên bản đồ */}
-      <div className="absolute top-4 left-4 right-4 z-10 flex justify-center">
+      <div className="map-search">
         <div className="w-full max-w-sm">
           <SearchBar onSelect={handleSearchSelect} />
         </div>
@@ -119,7 +113,7 @@ export default function MapPage() {
       )}
 
       {!isReportOpen && !isCompareOpen && (origin || selectedLocation || savedLocations.length > 0) && (
-        <div className="pointer-events-none absolute bottom-9 left-3 right-14 z-20 flex flex-col items-start gap-2">
+        <div className="map-dock">
           {origin && (
             <section className="pointer-events-auto max-w-full rounded-lg bg-white p-2.5 text-xs text-gray-700 shadow-md" aria-label={vi.isochrone.title}>
               <div className="flex flex-wrap items-center gap-2">
@@ -149,12 +143,11 @@ export default function MapPage() {
 
       </main>
 
-      {modalOpen && <div className="fixed inset-0 z-40 bg-black/20" aria-hidden="true"
-        onClick={() => { setIsReportOpen(false); setIsCompareOpen(false) }} />}
-
       {/* Bottom sheet báo cáo */}
       <ReportSheet
+        key={selectedLocation?.id}
         location={selectedLocation}
+        locationLabel={selectedLocation?.label}
         isOpen={isReportOpen}
         onClose={handleCloseSheet}
         destination={destination} mode={mode} onDestination={setDestination} onMode={setMode}

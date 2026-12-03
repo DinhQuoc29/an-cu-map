@@ -12,6 +12,20 @@ Bấm vào một điểm trên bản đồ và nhận **báo cáo vị trí** g�
 2. 💨 **Chất lượng không khí** (trung bình dài hạn + nguồn dữ liệu)
 3. 🛵 **Thời gian di chuyển** đến nơi làm/học (xe máy, ô tô, xe đạp, đi bộ)
 4. 🏥 **Khoảng cách đến tiện ích**: bệnh viện, trường học, chợ, siêu thị
+5. ⛽ **Cây xăng gần nhất**: tối đa ba điểm trong bán kính 2 km từ dữ liệu OSM.
+
+Báo cáo hiển thị bên trái trên máy tính và ở đáy trên điện thoại. Bạn có thể tiếp tục kéo,
+phóng to và chọn điểm trên bản đồ khi bảng mở. Điểm ngập lịch sử có dấu `◷` màu hổ phách;
+báo cáo cộng đồng đã xác nhận có dấu `≈` màu xanh. Bấm biểu tượng để xem nguồn và chi tiết.
+
+Sau khi cập nhật từ phiên bản chưa có cây xăng, nạp riêng nhóm này vào database ứng dụng:
+
+```powershell
+python data/scripts/import_osm_amenities.py --pbf infra/valhalla/data/hanoi.osm.pbf --category fuel
+```
+
+Khởi động lại backend để áp dụng API mới và xóa cache cũ. Điểm tiếp cận tiện ích tính trung bình
+sáu nhóm, bao gồm cây xăng; điểm so sánh có thể thay đổi so với công thức năm nhóm trước đây.
 
 Trong báo cáo vị trí, chọn **Xem vùng di chuyển** để xem bản đồ vùng 15 và 30 phút
 theo phương tiện. Chọn **Thêm vào so sánh** ở hai hoặc ba vị trí để đối chiếu

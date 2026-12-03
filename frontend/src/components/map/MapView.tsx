@@ -19,24 +19,34 @@ const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json'
 interface MapViewProps {
   onLocationSelect: (pos: LatLng) => void
   selectedLocation: LatLng | null
+  panelOpen?: boolean
   center?: LatLng | null
   /** Render thêm vào trong <Map> (marker tiện ích, isochrone...) */
   children?: ReactNode
 }
 
-export default function MapView({ onLocationSelect, selectedLocation, center, children }: MapViewProps) {
+export default function MapView({ onLocationSelect, selectedLocation, center, children, panelOpen }: MapViewProps) {
   const [cursor, setCursor] = useState<'crosshair' | 'grab'>('grab')
   const mapRef = useRef<MapRef | null>(null)
 
   useEffect(() => {
-    if (center && mapRef.current) {
-      mapRef.current.flyTo({
-        center: [center.lng, center.lat],
-        zoom: 15,
-        essential: true,
+    const reposition = () => {
+      const map = mapRef.current
+      if (!map) return
+      const desktop = window.matchMedia('(min-width: 900px)').matches
+      const position = selectedLocation ?? center
+      map.easeTo({
+        ...(position ? { center: [position.lng, position.lat] as [number, number] } : {}),
+        ...(center ? { zoom: 15 } : {}),
+        padding: { top: 140, right: 50, left: panelOpen && desktop ? 460 : 24,
+          bottom: panelOpen && !desktop ? window.innerHeight * 0.55 : 80 },
+        duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400,
       })
     }
-  }, [center])
+    reposition()
+    window.addEventListener('resize', reposition)
+    return () => window.removeEventListener('resize', reposition)
+  }, [center, selectedLocation, panelOpen])
 
   const handleClick = useCallback(
     (e: MapMouseEvent) => {
@@ -66,7 +76,7 @@ export default function MapView({ onLocationSelect, selectedLocation, center, ch
       onMouseLeave={() => setCursor('grab')}
       attributionControl={false}
     >
-      <NavigationControl position="bottom-right" />
+      <NavigationControl position="top-right" />
       <AttributionControl
         compact
         customAttribution={vi.map.attribution}

@@ -42,6 +42,7 @@ export type AmenityCategory =
   | 'school'
   | 'market'
   | 'supermarket'
+  | 'fuel'
 
 export interface AmenityItem {
   id: number
@@ -110,6 +111,8 @@ export interface FloodAlert {
 }
 
 export interface FloodEvidence {
+  lat?: number | null
+  lng?: number | null
   id: number
   locationLabel: string
   eventDate: string

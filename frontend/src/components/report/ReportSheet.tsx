@@ -1,5 +1,4 @@
-import type { KeyboardEvent } from 'react'
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { isInsideHanoi, type LatLng } from '@/lib/geo'
 import type { CommuteDestination, TravelMode } from '@/api/types'
 import { vi } from '@/lib/i18n'
@@ -14,8 +13,9 @@ import AmenityCard from './AmenityCard'
 import CardErrorBoundary from '@/components/common/CardErrorBoundary'
 import CommunityFloodCard from './CommunityFloodCard'
 
-interface ReportSheetProps {
+interface Props {
   location: LatLng | null
+  locationLabel?: string | null
   isOpen: boolean
   onClose: () => void
   destination: CommuteDestination | null
@@ -27,110 +27,69 @@ interface ReportSheetProps {
   comparisonState: 'available' | 'saved' | 'full'
 }
 
-/**
- * Bottom sheet trượt lên khi người dùng click bản đồ.
- * Wire tất cả card vào /api/report thật.
- * Mỗi card được bọc trong CardErrorBoundary — một card lỗi không sập cả báo cáo.
- */
-export default function ReportSheet({ location, isOpen, onClose, destination, mode, onDestination, onMode,
-  onAddLocation, onShowIsochrone, comparisonState }: ReportSheetProps) {
+export default function ReportSheet({ location, locationLabel, isOpen, onClose, destination, mode, onDestination, onMode,
+  onAddLocation, onShowIsochrone, comparisonState }: Props) {
   const { data, isError, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
   const flood = useFloodAssessment(isOpen ? location : null)
-  const { dialogRef, focusTargetRef: closeButtonRef } = useSheetFocus<HTMLButtonElement>(isOpen && !!location)
-  const [expanded, setExpanded] = useState(true)
+  const { dialogRef, focusTargetRef } = useSheetFocus<HTMLButtonElement>(isOpen && !!location, false)
+  const [expanded, setExpanded] = useState(false)
+  const [section, setSection] = useState('flood')
   if (!isOpen || !location) return null
   const floodData = flood.data ?? data?.floodRisk ?? null
-  const floodLoading = !floodData && (isFetching || flood.isFetching)
-  const floodError = !floodData && (flood.isError || (isError && !data))
-
-  function retryFlood() {
-    void flood.refetch()
-    void refetch()
-  }
+  const retry = () => { void refetch() }
+  const tabs = [
+    ['flood', vi.report.sections.flood], ['amenities', vi.report.sections.amenities],
+    ['commute', vi.report.sections.commute], ['air', vi.report.sections.air],
+  ]
 
   return (
-    <div
-      ref={dialogRef}
-      id="report-sheet"
-      className={`bottom-sheet bottom-sheet--visible ${expanded ? 'bottom-sheet--expanded' : 'bottom-sheet--collapsed'}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="report-sheet-title"
-      tabIndex={-1}
-      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === 'Escape') {
-          event.preventDefault()
-          event.stopPropagation()
-          onClose()
-        }
-      }}
-    >
+    <section ref={dialogRef} id="report-sheet" className={`bottom-sheet ${expanded ? 'bottom-sheet--expanded' : 'bottom-sheet--collapsed'}`}
+      role="dialog" aria-labelledby="report-sheet-title" tabIndex={-1}
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }}>
+      <div className="panel-heading">
         <SheetHandle expanded={expanded} onExpandedChange={setExpanded} controlsId="report-sheet-content" />
-
-        <div id="report-sheet-content">
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 pb-2">
-          <div>
-            <h2 id="report-sheet-title" className="text-base font-bold text-gray-900">{vi.report.title}</h2>
-            <p className="text-xs text-gray-500 font-mono mt-0.5">
-              {vi.report.coords(location.lat, location.lng)}
-            </p>
+        <div className="flex items-start justify-between gap-3 px-4 pb-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary-600">{vi.app.name}</p>
+            <h2 id="report-sheet-title" className="text-lg font-bold text-slate-900">{vi.report.title}</h2>
+            {locationLabel && <p className="mt-1 line-clamp-2 text-sm text-slate-600" title={locationLabel}>{locationLabel}</p>}
+            <p className="mt-1 font-mono text-xs text-slate-400">{vi.report.coords(location.lat, location.lng)}</p>
           </div>
-          <button
-            ref={closeButtonRef}
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-gray-100 transition-colors"
-            aria-label={vi.report.close}
-          >
-            <svg className="h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <button ref={focusTargetRef} type="button" onClick={onClose} className="panel-close" aria-label={vi.report.close}>
+            <span aria-hidden="true">×</span><span className="text-xs">{vi.report.close}</span>
           </button>
         </div>
-
-        <div className="flex flex-wrap gap-2 px-4 pb-3 text-sm">
-          <button type="button" onClick={onAddLocation} disabled={comparisonState !== 'available'}
-            className="rounded-lg bg-primary-50 px-3 py-2 font-medium text-primary-700 disabled:bg-gray-100 disabled:text-gray-500">
-            {comparisonState === 'saved' ? vi.compare.added : comparisonState === 'full' ? vi.compare.full : vi.compare.add}
-          </button>
-          {isInsideHanoi(location) && <button type="button" onClick={onShowIsochrone}
-            className="rounded-lg bg-primary-50 px-3 py-2 font-medium text-primary-700">
-            {vi.isochrone.show}
-          </button>}
-        </div>
-
-        {/* Cards báo cáo */}
-          <div className="px-4 pb-8 space-y-3">
-            <CardErrorBoundary label="nguy cơ ngập">
-              <FloodCard data={floodData} isLoading={floodLoading} isError={floodError} onRetry={retryFlood} />
-            </CardErrorBoundary>
-
-            <CardErrorBoundary label={vi.communityFlood.title}>
-              <CommunityFloodCard key={`${location.lat},${location.lng}`} location={location} />
-            </CardErrorBoundary>
-
-            <CardErrorBoundary label="chất lượng không khí">
-              <AirQualityCard data={data?.airQuality ?? null} isLoading={isFetching && !data?.airQuality} onRetry={() => { void refetch() }} />
-            </CardErrorBoundary>
-
-            <CardErrorBoundary label="thời gian di chuyển">
-              <CommuteCard
-                data={data?.commute ?? null}
-                isLoading={isFetching && destination !== null}
-                onRetry={() => { void refetch() }}
-                onDestChange={onDestination}
-                onModeChange={onMode}
-                currentMode={mode}
-                destination={destination}
-                hasDest={destination !== null}
-              />
-            </CardErrorBoundary>
-
-            <CardErrorBoundary label="tiện ích gần nhất">
-              <AmenityCard data={data?.amenities ?? null} isLoading={isFetching && !data?.amenities} onRetry={() => { void refetch() }} />
-            </CardErrorBoundary>
-          </div>
-        </div>
-    </div>
+        <nav className="report-tabs" aria-label={vi.report.sectionsLabel}>
+          {tabs.map(([key, label]) => <button type="button" key={key} aria-pressed={section === key}
+            onClick={() => setSection(key ?? 'flood')} className={section === key ? 'report-tab report-tab--active' : 'report-tab'}>{label}</button>)}
+        </nav>
+      </div>
+      <div id="report-sheet-content" className="panel-body" key={section}>
+        {section === 'flood' && <>
+          <CardErrorBoundary label={vi.flood.title}>
+            <FloodCard data={floodData} isLoading={!floodData && (isFetching || flood.isFetching)}
+              isError={!floodData && (flood.isError || (isError && !data))}
+              onRetry={() => { void flood.refetch(); retry() }} />
+          </CardErrorBoundary>
+          <CardErrorBoundary label={vi.communityFlood.title}><CommunityFloodCard key={`${location.lat},${location.lng}`} location={location} /></CardErrorBoundary>
+        </>}
+        {section === 'amenities' && <CardErrorBoundary label={vi.amenity.title}>
+          <AmenityCard data={data?.amenities ?? null} isLoading={isFetching && !data?.amenities} onRetry={retry} />
+        </CardErrorBoundary>}
+        {section === 'commute' && <CardErrorBoundary label={vi.commute.title}>
+          <CommuteCard data={data?.commute ?? null} isLoading={isFetching && destination !== null} onRetry={retry}
+            onDestChange={onDestination} onModeChange={onMode} currentMode={mode} destination={destination} hasDest={destination !== null} />
+        </CardErrorBoundary>}
+        {section === 'air' && <CardErrorBoundary label={vi.airQuality.title}>
+          <AirQualityCard data={data?.airQuality ?? null} isLoading={isFetching && !data?.airQuality} onRetry={retry} />
+        </CardErrorBoundary>}
+      </div>
+      <div className="panel-actions">
+        <button type="button" onClick={onAddLocation} disabled={comparisonState !== 'available'} className="panel-action panel-action--primary">
+          {comparisonState === 'saved' ? vi.compare.added : comparisonState === 'full' ? vi.compare.full : vi.compare.add}
+        </button>
+        {isInsideHanoi(location) && <button type="button" onClick={onShowIsochrone} className="panel-action">{vi.isochrone.show}</button>}
+      </div>
+    </section>
   )
 }

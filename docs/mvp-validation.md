@@ -23,7 +23,7 @@ Geocoder và Open-Meteo được kiểm tra bằng yêu cầu thực tế riêng
 | Gõ tên đường hoặc địa điểm tối thiểu 3 ký tự | Có gợi ý sau khoảng 800 ms ngừng gõ |
 | Chỉ dùng bàn phím ở gợi ý địa chỉ | Mũi tên đổi mục đang chọn, mục đang chọn tự cuộn vào khung nhìn, Enter chọn và Escape đóng danh sách |
 | Chỉ dùng bàn phím ở ô điểm đến trong thẻ di chuyển | Gợi ý được chọn bằng mũi tên/Enter, tự cuộn vào khung nhìn; Escape đóng danh sách |
-| Mở sheet báo cáo hoặc so sánh, chỉ dùng Tab/Shift+Tab | Focus ở trong hộp thoại, không đi vào bản đồ phía sau; đóng sheet trả focus về điều khiển trước đó |
+| Mở báo cáo hoặc so sánh, dùng Tab/Shift+Tab | Có thể chuyển giữa bảng và bản đồ; không khóa nền. Đóng bảng bằng nút luôn hiện ở đầu bảng hoặc Escape khi focus ở trong bảng |
 | Dùng nút tay nắm trên sheet | Enter/Space hoặc nhấn chạm thu gọn/mở rộng; phím mũi tên và vuốt dọc đổi trạng thái tương ứng |
 | Thu gọn sheet khi đang có nhiều thẻ | Sheet giữ giới hạn chiều cao, nội dung bên trong vẫn cuộn đến được; thao tác theo `prefers-reduced-motion` không có chuyển động kéo dài |
 | Chọn gợi ý | Bản đồ di chuyển, mở báo cáo vị trí |
@@ -89,6 +89,18 @@ Kiểm tra giao diện ngày 03/12/2026: `npm run lint`, `npm run test -- --run`
 và `npm run build` đều đạt. Build còn cảnh báo bundle MapLibre khoảng 803 kB chưa nén;
 đây là điểm cần theo dõi khi kiểm tra tốc độ tải trên điện thoại. Checklist nghiệm thu
 với người dùng bên trên chưa được đánh dấu hoàn tất.
+
+Bố cục cập nhật ngày 03/12/2026: báo cáo chia mục, có đầu bảng và thanh hành động cố định;
+bảng bên trái trên desktop, bảng đáy 55% màn hình trên điện thoại (có thể mở rộng).
+Bảng không khóa bản đồ hay giữ vòng Tab: có thể chọn điểm và tiếp tục xem bản đồ khi mở bảng.
+Đã kiểm tra trình duyệt Chromium ở 390 × 844 và 1440 × 900 bằng API giả lập cho giao diện:
+không tràn ngang, nút đóng trong vùng nhìn, mở/đóng lại bảng, đổi mục tiện ích và hiện ghim
+ngập lịch sử/cây xăng; không có lỗi JavaScript. Backend có 8 test thuộc `AnCuApplicationTests`
+và `FloodServiceTest` đạt trên PostGIS tạm. Đã nạp 427 cây xăng vào database phát triển
+từ `hanoi.osm.pbf`; môi trường khác cần chạy importer với `--category fuel`.
+Đã rebuild và khởi động lại backend/web Docker local tại `http://localhost:8088`.
+Kiểm tra API thực: health UP (database/routing), tiện ích trả sáu nhóm và ba cây xăng
+gần vị trí 21.0285,105.8542; đánh giá ngập tại 21.035,105.852 trả hai ghi nhận lịch sử có tọa độ.
 
 ## Giới hạn còn lại
 

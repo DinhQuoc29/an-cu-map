@@ -6,6 +6,7 @@ import { formatDistance } from '@/lib/geo'
 
 /** Icon (emoji) + màu cho từng loại tiện ích */
 const CATEGORY_META: Record<AmenityCategory, { icon: string; color: string }> = {
+  fuel: { icon: '⛽', color: '#7c3aed' },
   hospital:    { icon: '🏥', color: '#dc2626' },
   clinic:      { icon: '🩺', color: '#ea580c' },
   school:      { icon: '🏫', color: '#2563eb' },

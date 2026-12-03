@@ -32,31 +32,35 @@ body,
   }
 
   .bottom-sheet {
-    @apply fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl shadow-sheet z-50
-           transform;
-    max-height: 80vh;
-    max-height: 80dvh;
-    overflow-y: auto;
-    transition: transform 300ms ease-in-out, max-height 300ms ease-in-out;
+    @apply fixed bottom-0 left-0 right-0 z-30 flex flex-col bg-slate-50 shadow-sheet;
+    border-radius: 24px 24px 0 0;
+    height: 55vh;
+    height: 55dvh;
+    max-height: calc(100dvh - 130px);
+    overflow: hidden;
+    transition: height 250ms ease;
   }
 
-  .bottom-sheet--hidden {
-    @apply translate-y-full;
-  }
-
-  .bottom-sheet--visible {
-    @apply translate-y-0;
-  }
-
-  .bottom-sheet--collapsed {
-    max-height: 42vh;
-    max-height: 42dvh;
-  }
-
-  .bottom-sheet--expanded {
-    max-height: 80vh;
-    max-height: 80dvh;
-  }
+  .bottom-sheet--expanded { height: 76vh; height: 76dvh; }
+  .panel-heading { @apply shrink-0 border-b border-slate-200 bg-white; }
+  .panel-body { @apply min-h-0 flex-1 space-y-3 overflow-y-auto p-4; overscroll-behavior: contain; }
+  .panel-actions { @apply grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 bg-white px-4 py-3; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .panel-action { @apply min-h-11 rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs font-semibold text-slate-700; }
+  .panel-action--primary { @apply border-primary-600 bg-primary-600 text-white disabled:border-slate-100 disabled:bg-slate-100 disabled:text-slate-500; }
+  .panel-close { @apply flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-slate-100 px-2 text-xl text-slate-600 hover:bg-slate-200; }
+  .report-tabs { @apply flex gap-1 overflow-x-auto px-3 pb-2; }
+  .report-tab { @apply min-h-10 flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-medium text-slate-500; }
+  .report-tab--active { @apply bg-primary-50 text-primary-700; }
+  .map-search { @apply absolute left-3 right-14 top-3 z-20 flex; }
+  .map-search > div { max-width: 420px; }
+  .map-dock { @apply pointer-events-none absolute bottom-8 left-3 right-14 z-20 flex flex-col items-start gap-2; }
+  .map-dock button { min-height: 44px; }
+  .flood-legend { @apply absolute right-3 top-28 z-10 max-w-56 rounded-xl bg-white p-2 text-xs text-slate-600 shadow-md; }
+  .flood-legend summary { cursor: pointer; font-weight: 600; }
+  .flood-legend p { margin-top: 6px; }
+  .ancu-flood-marker { @apply flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-2xl font-bold shadow-md; }
+  .flood-marker--history { @apply bg-amber-100 text-amber-900; }
+  .flood-marker--community { @apply bg-cyan-700 text-white; }
 
   /* Tactile, keyboard accessible drag handle */
   .sheet-handle-button {
@@ -86,13 +90,13 @@ body,
 
   /* Bộ lọc tiện ích (nổi trên bản đồ, ngay dưới search bar) */
   .amenity-filters {
-    @apply absolute top-16 left-4 right-4 z-10 flex flex-wrap gap-1.5
-           justify-center pointer-events-none;
+    @apply absolute left-3 right-14 top-16 z-10 flex gap-1.5 overflow-x-auto pb-2;
+    scrollbar-width: thin;
   }
 
   .amenity-filter-chip {
     @apply pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full
-           text-xs font-medium shadow-md bg-white/80 text-gray-400
+           shrink-0 whitespace-nowrap text-xs font-medium shadow-md bg-white/95 text-gray-500
            backdrop-blur-sm transition-colors border border-gray-200;
   }
 
@@ -137,4 +141,17 @@ body,
   .bottom-sheet {
     transition-duration: 0.01ms;
   }
+}
+
+.maplibregl-ctrl-top-right { top: 6px; }
+.maplibregl-popup { z-index: 25; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #0284c7; outline-offset: 3px; }
+@media (min-width: 900px) {
+  .bottom-sheet { top: 128px; left: 16px; right: auto; bottom: 32px; width: 420px; height: auto; max-height: none; border-radius: 20px; }
+  .bottom-sheet--collapsed, .bottom-sheet--expanded { height: auto; }
+  .sheet-handle-button { display: none; }
+  .panel-heading { padding-top: 16px; }
+  .amenity-filters { right: auto; max-width: calc(100vw - 80px); }
+  .flood-legend { top: 128px; }
+  .map-page--panel .map-dock { left: 452px; }
 }
