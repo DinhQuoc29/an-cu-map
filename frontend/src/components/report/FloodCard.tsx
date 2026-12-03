@@ -45,6 +45,7 @@ export default function FloodCard({ data, isLoading, isError = false, onRetry }:
           <p className="mt-2 text-xs italic text-gray-400">{vi.flood.historicalDisclaimer}</p>
         </>
       )}
+      <p className="mt-2 text-xs italic text-gray-400">{vi.flood.datasetCoverageDisclaimer}</p>
     </div>
   )
 }

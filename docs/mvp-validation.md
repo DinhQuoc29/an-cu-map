@@ -1,5 +1,7 @@
 # Kiểm tra MVP
 
+Cập nhật: 03/12/2026.
+
 ## Hạ tầng và chạy lại
 
 Mở Docker Desktop, sau đó chạy từ gốc dự án:
@@ -21,6 +23,9 @@ Geocoder và Open-Meteo được kiểm tra bằng yêu cầu thực tế riêng
 | Gõ tên đường hoặc địa điểm tối thiểu 3 ký tự | Có gợi ý sau khoảng 800 ms ngừng gõ |
 | Chỉ dùng bàn phím ở gợi ý địa chỉ | Mũi tên đổi mục đang chọn, mục đang chọn tự cuộn vào khung nhìn, Enter chọn và Escape đóng danh sách |
 | Chỉ dùng bàn phím ở ô điểm đến trong thẻ di chuyển | Gợi ý được chọn bằng mũi tên/Enter, tự cuộn vào khung nhìn; Escape đóng danh sách |
+| Mở sheet báo cáo hoặc so sánh, chỉ dùng Tab/Shift+Tab | Focus ở trong hộp thoại, không đi vào bản đồ phía sau; đóng sheet trả focus về điều khiển trước đó |
+| Dùng nút tay nắm trên sheet | Enter/Space hoặc nhấn chạm thu gọn/mở rộng; phím mũi tên và vuốt dọc đổi trạng thái tương ứng |
+| Thu gọn sheet khi đang có nhiều thẻ | Sheet giữ giới hạn chiều cao, nội dung bên trong vẫn cuộn đến được; thao tác theo `prefers-reduced-motion` không có chuyển động kéo dài |
 | Chọn gợi ý | Bản đồ di chuyển, mở báo cáo vị trí |
 | Chọn điểm đến trong thẻ di chuyển | Thời gian và khoảng cách hiện ra |
 | Chuyển lần lượt 4 phương tiện | Kết quả phù hợp phương tiện đang chọn |
@@ -36,6 +41,20 @@ Geocoder và Open-Meteo được kiểm tra bằng yêu cầu thực tế riêng
 | Mạng ngoài bị lỗi | Thẻ tương ứng báo thiếu dữ liệu, các thẻ khác vẫn hoạt động |
 | Màn hình điện thoại 390 × 844 | Ô địa chỉ và báo cáo không tràn chiều ngang |
 | Mở báo cáo rồi thu/cuộn thanh trình duyệt trên điện thoại | Bản đồ theo vùng nhìn hiện tại; toàn bộ nội dung sheet vẫn cuộn tới được |
+
+## Nghiệm thu với người dùng
+
+Thực hiện trên điện thoại thật và desktop với ít nhất một người dùng chưa tham gia phát triển. Không hướng dẫn trước các nút cần bấm; ghi lại nơi họ dừng, nhãn họ hiểu sai, thời gian hoàn thành và lỗi dịch vụ gặp phải. Chỉ đánh dấu đạt sau khi người dùng tự hoàn thành các luồng sau:
+
+1. Tìm địa chỉ, chọn gợi ý và mở báo cáo.
+2. Chọn điểm trên bản đồ, đọc kết quả ngập/không khí/tiện ích và phân biệt dữ liệu thiếu với kết quả thấp hoặc an toàn.
+3. Chọn điểm đến, đổi bốn phương tiện, xử lý tuyến lỗi và thử lại.
+4. Thêm hai vị trí, so sánh, thêm vị trí thứ ba, bỏ vị trí và quay lại bản đồ.
+5. Xem vùng di chuyển, đổi phương tiện và tắt lớp vùng.
+6. Gửi báo cáo ngập, xác nhận báo cáo khác và hiểu trạng thái chờ xác nhận/hết hạn.
+7. Dùng bàn phím để mở, đi trong và đóng sheet; trên điện thoại thu gọn/mở rộng sheet bằng nút và thao tác vuốt.
+
+Ghi lại phản hồi trước khi sửa, sau đó lặp lại luồng bị vướng. Các vị trí đã chọn và danh sách so sánh chỉ tồn tại trong bộ nhớ của trang đang mở; tải lại hoặc đóng trang sẽ xóa chúng. Không lưu tọa độ chính xác vào bộ nhớ trình duyệt lâu dài.
 
 ## Kiểm tra tự động
 
@@ -65,6 +84,11 @@ Nhập lại CSV không tăng số ghi nhận đã duyệt.
 
 Testcontainers 1.21.4 dùng để tương thích Docker mới. Kiểm tra tích hợp dùng
 database tạm, không sửa database phát triển.
+
+Kiểm tra giao diện ngày 03/12/2026: `npm run lint`, `npm run test -- --run` (21 test)
+và `npm run build` đều đạt. Build còn cảnh báo bundle MapLibre khoảng 803 kB chưa nén;
+đây là điểm cần theo dõi khi kiểm tra tốc độ tải trên điện thoại. Checklist nghiệm thu
+với người dùng bên trên chưa được đánh dấu hoàn tất.
 
 ## Giới hạn còn lại
 

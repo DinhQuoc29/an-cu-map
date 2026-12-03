@@ -30,9 +30,16 @@ export const vi = {
     coords: (lat: number, lng: number) =>
       `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
   },
+  sheet: {
+    expand: 'Mở rộng bảng thông tin',
+    collapse: 'Thu gọn bảng thông tin',
+    expandHint: 'Vuốt lên hoặc nhấn để mở rộng bảng thông tin',
+    collapseHint: 'Vuốt xuống hoặc nhấn để thu gọn bảng thông tin',
+  },
   flood: {
     title: 'Nguy cơ ngập',
     disclaimer: 'Đây là ước tính dựa trên lịch sử, không phải dự báo chính xác.',
+    datasetCoverageDisclaimer: 'Dữ liệu lịch sử chưa đầy đủ; chỉ hiển thị các điểm đã đối chiếu được. Không có ghi nhận không đồng nghĩa khu vực không ngập.',
     insufficient: 'Chưa đủ dữ liệu đánh giá nguy cơ ngập.',
     unavailable: 'Không tải được dữ liệu đánh giá ngập. Hãy thử tải lại.',
     historicalDisclaimer: 'Ghi nhận lịch sử không phản ánh tình trạng ngập hiện tại hoặc xác suất ngập tại nhà bạn.',

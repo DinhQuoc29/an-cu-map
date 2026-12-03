@@ -1,8 +1,10 @@
 import type { KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { isInsideHanoi, type LatLng } from '@/lib/geo'
 import type { CommuteDestination, TravelMode } from '@/api/types'
 import { vi } from '@/lib/i18n'
 import useSheetFocus from '@/hooks/useSheetFocus'
+import SheetHandle from '@/components/common/SheetHandle'
 import { toReportParams, useReport } from '@/hooks/useReport'
 import { useFloodAssessment } from '@/hooks/useFloodAssessment'
 import FloodCard from './FloodCard'
@@ -34,7 +36,8 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
   onAddLocation, onShowIsochrone, comparisonState }: ReportSheetProps) {
   const { data, isError, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
   const flood = useFloodAssessment(isOpen ? location : null)
-  const closeButtonRef = useSheetFocus<HTMLButtonElement>(isOpen && !!location)
+  const { dialogRef, focusTargetRef: closeButtonRef } = useSheetFocus<HTMLButtonElement>(isOpen && !!location)
+  const [expanded, setExpanded] = useState(true)
   if (!isOpen || !location) return null
   const floodData = flood.data ?? data?.floodRisk ?? null
   const floodLoading = !floodData && (isFetching || flood.isFetching)
@@ -46,29 +49,29 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
   }
 
   return (
-    <>
-      {/* Overlay mờ phía sau */}
-      <div className="pointer-events-none fixed inset-0 bg-black/20 z-40" aria-hidden="true" />
+    <div
+      ref={dialogRef}
+      id="report-sheet"
+      className={`bottom-sheet bottom-sheet--visible ${expanded ? 'bottom-sheet--expanded' : 'bottom-sheet--collapsed'}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="report-sheet-title"
+      tabIndex={-1}
+      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          onClose()
+        }
+      }}
+    >
+        <SheetHandle expanded={expanded} onExpandedChange={setExpanded} controlsId="report-sheet-content" />
 
-      <div
-        className="bottom-sheet bottom-sheet--visible"
-        role="dialog"
-        aria-label={vi.report.title}
-        onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            event.stopPropagation()
-            onClose()
-          }
-        }}
-      >
-        {/* Drag handle */}
-        <div className="sheet-handle" />
-
+        <div id="report-sheet-content">
         {/* Header */}
         <div className="flex items-center justify-between px-4 pb-2">
           <div>
-            <h2 className="text-base font-bold text-gray-900">{vi.report.title}</h2>
+            <h2 id="report-sheet-title" className="text-base font-bold text-gray-900">{vi.report.title}</h2>
             <p className="text-xs text-gray-500 font-mono mt-0.5">
               {vi.report.coords(location.lat, location.lng)}
             </p>
@@ -127,7 +130,7 @@ export default function ReportSheet({ location, isOpen, onClose, destination, mo
               <AmenityCard data={data?.amenities ?? null} isLoading={isFetching && !data?.amenities} onRetry={() => { void refetch() }} />
             </CardErrorBoundary>
           </div>
-      </div>
-    </>
+        </div>
+    </div>
   )
 }

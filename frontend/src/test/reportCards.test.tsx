@@ -25,6 +25,7 @@ describe('FloodCard', () => {
     const data: FloodRiskResponse = { riskScore: null, nearbyPointsCount: 0, evidence: [], assessmentStatus: 'INSUFFICIENT_DATA', radiusM: 500 }
     render(<FloodCard data={data} isLoading={false} />, { wrapper })
     expect(screen.getByText(/Chưa đủ dữ liệu/)).toBeInTheDocument()
+    expect(screen.getByText(/Dữ liệu lịch sử chưa đầy đủ/)).toBeInTheDocument()
     expect(screen.queryByText('1/5')).not.toBeInTheDocument()
   })
 

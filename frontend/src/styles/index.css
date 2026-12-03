@@ -33,10 +33,11 @@ body,
 
   .bottom-sheet {
     @apply fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl shadow-sheet z-50
-           transform transition-transform duration-300 ease-in-out;
+           transform;
     max-height: 80vh;
     max-height: 80dvh;
     overflow-y: auto;
+    transition: transform 300ms ease-in-out, max-height 300ms ease-in-out;
   }
 
   .bottom-sheet--hidden {
@@ -47,9 +48,30 @@ body,
     @apply translate-y-0;
   }
 
-  /* Drag handle */
+  .bottom-sheet--collapsed {
+    max-height: 42vh;
+    max-height: 42dvh;
+  }
+
+  .bottom-sheet--expanded {
+    max-height: 80vh;
+    max-height: 80dvh;
+  }
+
+  /* Tactile, keyboard accessible drag handle */
+  .sheet-handle-button {
+    @apply flex w-full items-center justify-center border-0 bg-transparent p-0;
+    height: 36px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .sheet-handle-button:active {
+    cursor: grabbing;
+  }
+
   .sheet-handle {
-    @apply w-10 h-1 bg-gray-300 rounded-full mx-auto my-3;
+    @apply w-10 h-1 bg-gray-300 rounded-full;
   }
 
   /* Card trong báo cáo */
@@ -108,5 +130,11 @@ body,
 
   .amenity-popup__address--missing {
     @apply text-gray-400 italic;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-sheet {
+    transition-duration: 0.01ms;
   }
 }

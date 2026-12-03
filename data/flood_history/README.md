@@ -147,6 +147,9 @@ Kiểm tra ngày 02/12/2026, giao diện `data.hanoi.gov.vn` tải được như
 cho bản ghi A và AAAA của `api-open.hanoi.gov.vn`; vì vậy chưa lấy được `dataset_code`, schema,
 điều khoản hay bản ghi thực tế. Cần thử lại khi endpoint hoạt động hoặc hỏi Sở Khoa học và Công nghệ,
 đơn vị được giao vận hành Cổng dữ liệu, về bộ dữ liệu ngập có thể truy cập công khai.
+Kiểm tra lại ngày 03/12/2026 từ môi trường phát triển, DNS vẫn trả NXDOMAIN cho hostname này;
+chưa có `dataset_code` hay endpoint bản ghi để tích hợp. Không tự suy ra tọa độ cho sáu dòng đang chờ:
+các nguồn được rà lại chỉ nêu tên tuyến hoặc chiều dài đoạn, chưa xác định mốc đầu/cuối đủ chắc chắn.
 
 Đã đối chiếu văn bản gốc [Quyết định 5695/QĐ-UBND trên Cổng văn bản Hà Nội](https://vanban.hanoi.gov.vn/van-ban-chi-dao-dieu-hanh/ban-hanh-danh-muc-du-lieu-mo-va-du-lieu-dung-chung-thanh-pho-ha-noi-282347): [Phụ lục 1, dòng 129 (PDF)](https://datafiles.hanoi.gov.vn/gov-hni/6244/VanBan/2026/10/12/PL1QD-5695-2026.pdf) liệt kê bộ **Dữ liệu về điểm ngập úng đô thị trên địa bàn thành phố Hà Nội**, định dạng API/JSON, cung cấp lần đầu tháng 10/2026 và cập nhật khi có biến động. Các trường mô tả gồm tên đường/khu vực, vị trí điểm ngập, thời gian xuất hiện, mức độ ngập và tình trạng. [Phụ lục 2, dòng 95 (PDF)](https://datafiles.hanoi.gov.vn/gov-hni/6244/VanBan/2026/10/12/PL2QD-5695-2026.pdf) liệt kê **Dữ liệu mưa, mực nước và ngập úng** do Công ty TNHH MTV Thoát nước Hà Nội quản lý trong nhóm dữ liệu dùng chung; mục đích ghi trong phụ lục gồm theo dõi, giám sát, phân tích, cảnh báo/dự báo và vận hành hệ thống khi mưa lớn, ngập lụt. Việc có tên trong danh mục xác nhận loại dữ liệu và định dạng dự kiến, nhưng chưa thay thế việc xác minh `dataset_code`, schema/payload thực tế, điều khoản truy cập và việc API đang phục vụ dữ liệu.
 

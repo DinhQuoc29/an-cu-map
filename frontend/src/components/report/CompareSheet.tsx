@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import type { CommuteDestination, LocationReport, TravelMode } from '@/api/types'
 import { reportOptions, toReportParams } from '@/hooks/useReport'
 import useSheetFocus from '@/hooks/useSheetFocus'
+import SheetHandle from '@/components/common/SheetHandle'
 import { formatDistance, formatDuration, type LatLng } from '@/lib/geo'
 import { vi } from '@/lib/i18n'
 import CommuteInput from './CommuteInput'
@@ -25,7 +27,8 @@ function commuteValue(report: LocationReport) {
 
 export default function CompareSheet({ locations, destination, mode, onDestination, onMode, onRemove, onClose }: Props) {
   const labels = vi.compare
-  const closeButtonRef = useSheetFocus<HTMLButtonElement>(true)
+  const { dialogRef, focusTargetRef: closeButtonRef } = useSheetFocus<HTMLButtonElement>(true)
+  const [expanded, setExpanded] = useState(true)
   const reports = useQueries({ queries: locations.map(location => ({
     ...reportOptions(toReportParams(location, destination, mode)), enabled: locations.length >= 2,
   })) })
@@ -37,7 +40,9 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
   if (destination) metrics.push({ label: labels.commute, value: commuteValue })
 
   return (
-    <section className="bottom-sheet bottom-sheet--visible px-4 pb-6" role="dialog" aria-label={labels.title}
+    <div ref={dialogRef} id="compare-sheet"
+      className={`bottom-sheet bottom-sheet--visible px-4 pb-6 ${expanded ? 'bottom-sheet--expanded' : 'bottom-sheet--collapsed'}`}
+      role="dialog" aria-modal="true" aria-labelledby="compare-sheet-title" tabIndex={-1}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.preventDefault()
@@ -45,9 +50,10 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
           onClose()
         }
       }}>
-      <div className="sheet-handle" />
+      <SheetHandle expanded={expanded} onExpandedChange={setExpanded} controlsId="compare-sheet-content" />
+      <div id="compare-sheet-content">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="font-bold text-gray-900">{labels.title}</h2>
+        <h2 id="compare-sheet-title" className="font-bold text-gray-900">{labels.title}</h2>
         <button ref={closeButtonRef} type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-gray-600">{vi.report.close}</button>
       </div>
       {locations.length < 2 && (
@@ -103,6 +109,7 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
       )}
       {locations.length >= 2 && <p className="mt-3 text-xs text-gray-600">{vi.flood.historicalDisclaimer} {destination && vi.commute.disclaimer}</p>}
       {locations.length < 3 && <button type="button" onClick={onClose} className="mt-3 rounded-lg bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700">{labels.addAnother}</button>}
-    </section>
+      </div>
+    </div>
   )
 }

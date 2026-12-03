@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback } from 'react'
+import { lazy, Suspense, useState, useCallback, useLayoutEffect, useRef } from 'react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import CardErrorBoundary from '@/components/common/CardErrorBoundary'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
@@ -31,6 +31,15 @@ export default function MapPage() {
   const [showIsochrone, setShowIsochrone] = useState(false)
   const [destination, setDestination] = useState<CommuteDestination | null>(null)
   const [mode, setMode] = useState<TravelMode>('motor_scooter')
+  const backgroundRef = useRef<HTMLElement | null>(null)
+  const modalOpen = isReportOpen || isCompareOpen
+
+  useLayoutEffect(() => {
+    const background = backgroundRef.current
+    if (!background) return
+    background.inert = modalOpen
+    return () => { background.inert = false }
+  }, [modalOpen])
 
   const origin = showIsochrone ? selectedLocation : null
   const isochrone = useQuery({
@@ -67,6 +76,7 @@ export default function MapPage() {
 
   return (
     <div className="map-page relative w-screen overflow-hidden">
+      <main ref={backgroundRef} className="absolute inset-0" aria-hidden={modalOpen || undefined}>
       {/* Bản đồ toàn màn hình */}
       <CardErrorBoundary fallback={(
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-center" role="alert">
@@ -136,6 +146,11 @@ export default function MapPage() {
           </div>
         </div>
       )}
+
+      </main>
+
+      {modalOpen && <div className="fixed inset-0 z-40 bg-black/20" aria-hidden="true"
+        onClick={() => { setIsReportOpen(false); setIsCompareOpen(false) }} />}
 
       {/* Bottom sheet báo cáo */}
       <ReportSheet
