@@ -38,7 +38,7 @@ export default function MapView({ onLocationSelect, selectedLocation, center, ch
       map.easeTo({
         ...(position ? { center: [position.lng, position.lat] as [number, number] } : {}),
         ...(center ? { zoom: 15 } : {}),
-        padding: { top: 140, right: 50, left: panelOpen && desktop ? 460 : 24,
+        padding: { top: 140, right: 50, left: panelOpen && desktop ? 476 : 24,
           bottom: panelOpen && !desktop ? window.innerHeight * 0.55 : 80 },
         duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400,
       })

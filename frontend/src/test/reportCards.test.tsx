@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import FloodCard from '@/components/report/FloodCard'
 import AirQualityCard from '@/components/report/AirQualityCard'
@@ -121,12 +121,41 @@ describe('AmenityCard', () => {
       items: [
         { id: 1, category: 'hospital', subcategory: null, name: 'BV Bạch Mai', address: 'Hà Nội', lat: 21.0, lng: 105.8, distanceM: 450 },
         { id: 2, category: 'school', subcategory: null, name: 'Trường THPT', address: null, lat: 21.01, lng: 105.81, distanceM: 800 },
+        { id: 3, category: 'fuel', subcategory: null, name: 'Cây xăng Petrolimex', address: null, lat: 21.02, lng: 105.82, distanceM: 300 },
       ],
     }
-    render(<AmenityCard data={data} isLoading={false} />, { wrapper })
+    const { container } = render(<AmenityCard data={data} isLoading={false} />, { wrapper })
     expect(screen.getByText('BV Bạch Mai')).toBeInTheDocument()
     expect(screen.getByText('450 m')).toBeInTheDocument()
     expect(screen.getByText('Trường THPT')).toBeInTheDocument()
     expect(screen.getByText('800 m')).toBeInTheDocument()
+    expect(screen.getByText('Cây xăng Petrolimex')).toBeInTheDocument()
+
+    const srcs = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src'))
+    expect(srcs).toEqual(['/hospital.png', '/school.png', '/gas-pump.png'])
+  })
+
+  it('hiển thị điểm tiếp cận và lọc theo nhóm tiện ích', () => {
+    const data: AmenitiesResponse = {
+      radiusM: 2000,
+      accessScore: 76,
+      categoryStats: [
+        { category: 'hospital', count: 1, nearestDistanceM: 450 },
+        { category: 'school', count: 1, nearestDistanceM: 800 },
+      ],
+      items: [
+        { id: 1, category: 'hospital', subcategory: null, name: 'BV Bạch Mai', address: 'Giải Phóng', lat: 21.0, lng: 105.8, distanceM: 450 },
+        { id: 2, category: 'school', subcategory: null, name: 'Trường THPT', address: null, lat: 21.01, lng: 105.81, distanceM: 800 },
+      ],
+    }
+    render(<AmenityCard data={data} isLoading={false} />, { wrapper })
+    expect(screen.getByText('76/100')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Bệnh viện/i }))
+    expect(screen.getByText('BV Bạch Mai')).toBeInTheDocument()
+    expect(screen.queryByText('Trường THPT')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tất cả' }))
+    expect(screen.getByText('Trường THPT')).toBeInTheDocument()
   })
 })

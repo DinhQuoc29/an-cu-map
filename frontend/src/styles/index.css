@@ -43,22 +43,22 @@ body,
 
   .bottom-sheet--expanded { height: 76vh; height: 76dvh; }
   .panel-heading { @apply shrink-0 border-b border-slate-200 bg-white; }
-  .panel-body { @apply min-h-0 flex-1 space-y-3 overflow-y-auto p-4; overscroll-behavior: contain; }
+  .panel-body { @apply min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/80 p-4; overscroll-behavior: contain; }
   .panel-actions { @apply grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 bg-white px-4 py-3; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-  .panel-action { @apply min-h-11 rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs font-semibold text-slate-700; }
-  .panel-action--primary { @apply border-primary-600 bg-primary-600 text-white disabled:border-slate-100 disabled:bg-slate-100 disabled:text-slate-500; }
-  .panel-close { @apply flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-slate-100 px-2 text-xl text-slate-600 hover:bg-slate-200; }
-  .report-tabs { @apply flex gap-1 overflow-x-auto px-3 pb-2; }
-  .report-tab { @apply min-h-10 flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-medium text-slate-500; }
-  .report-tab--active { @apply bg-primary-50 text-primary-700; }
+  .panel-action { @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50; }
+  .panel-action--primary { @apply border-primary-600 bg-primary-600 text-white hover:bg-primary-700 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400; }
+  .panel-close { @apply flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-slate-100 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900; }
+  .report-tabs { @apply mx-3 mb-2.5 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1; }
+  .report-tab { @apply min-h-9 flex-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:text-slate-900; }
+  .report-tab--active { @apply bg-white font-semibold text-primary-700 shadow-sm; }
   .map-search { @apply absolute left-3 right-14 top-3 z-20 flex; }
   .map-search > div { max-width: 420px; }
   .map-dock { @apply pointer-events-none absolute bottom-8 left-3 right-14 z-20 flex flex-col items-start gap-2; }
   .map-dock button { min-height: 44px; }
-  .flood-legend { @apply absolute right-3 top-28 z-10 max-w-56 rounded-xl bg-white p-2 text-xs text-slate-600 shadow-md; }
-  .flood-legend summary { cursor: pointer; font-weight: 600; }
+  .flood-legend { @apply absolute right-3 top-28 z-10 max-w-60 rounded-xl border border-slate-200/80 bg-white/95 p-2.5 text-xs text-slate-600 shadow-md backdrop-blur-sm; }
+  .flood-legend summary { cursor: pointer; font-weight: 600; color: #1e293b; }
   .flood-legend p { margin-top: 6px; }
-  .ancu-flood-marker { @apply flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-2xl font-bold shadow-md; }
+  .ancu-flood-marker { @apply flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-2xl font-bold shadow-md transition-transform hover:scale-110; }
   .flood-marker--history { @apply bg-amber-100 text-amber-900; }
   .flood-marker--community { @apply bg-cyan-700 text-white; }
 
@@ -80,7 +80,7 @@ body,
 
   /* Card trong báo cáo */
   .report-card {
-    @apply bg-white border border-gray-100 rounded-xl p-4 shadow-sm;
+    @apply bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm;
   }
 
   /* Badge nguồn dữ liệu */
@@ -95,13 +95,13 @@ body,
   }
 
   .amenity-filter-chip {
-    @apply pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full
-           shrink-0 whitespace-nowrap text-xs font-medium shadow-md bg-white/95 text-gray-500
-           backdrop-blur-sm transition-colors border border-gray-200;
+    @apply pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full
+           shrink-0 whitespace-nowrap text-xs font-medium shadow-sm bg-slate-100/90 text-slate-400
+           backdrop-blur-sm transition-all border border-slate-200/80 hover:bg-white;
   }
 
   .amenity-filter-chip--on {
-    @apply bg-white text-gray-800 border-gray-300;
+    @apply bg-white text-slate-800 border-slate-300 shadow-md font-semibold;
   }
 
   /* Marker tiện ích trên bản đồ */
@@ -147,11 +147,11 @@ body,
 .maplibregl-popup { z-index: 25; }
 button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #0284c7; outline-offset: 3px; }
 @media (min-width: 900px) {
-  .bottom-sheet { top: 128px; left: 16px; right: auto; bottom: 32px; width: 420px; height: auto; max-height: none; border-radius: 20px; }
+  .bottom-sheet { top: 128px; left: 16px; right: auto; bottom: 32px; width: 440px; height: auto; max-height: none; border-radius: 20px; }
   .bottom-sheet--collapsed, .bottom-sheet--expanded { height: auto; }
   .sheet-handle-button { display: none; }
-  .panel-heading { padding-top: 16px; }
+  .panel-heading { padding-top: 14px; }
   .amenity-filters { right: auto; max-width: calc(100vw - 80px); }
   .flood-legend { top: 128px; }
-  .map-page--panel .map-dock { left: 452px; }
+  .map-page--panel .map-dock { left: 472px; }
 }

@@ -3,18 +3,8 @@ import { Marker, Popup } from 'react-map-gl/maplibre'
 import type { AmenityItem, AmenityCategory } from '@/api/types'
 import { vi } from '@/lib/i18n'
 import { formatDistance } from '@/lib/geo'
-
-/** Icon (emoji) + màu cho từng loại tiện ích */
-const CATEGORY_META: Record<AmenityCategory, { icon: string; color: string }> = {
-  fuel: { icon: '⛽', color: '#7c3aed' },
-  hospital:    { icon: '🏥', color: '#dc2626' },
-  clinic:      { icon: '🩺', color: '#ea580c' },
-  school:      { icon: '🏫', color: '#2563eb' },
-  market:      { icon: '🛒', color: '#16a34a' },
-  supermarket: { icon: '🏪', color: '#0891b2' },
-}
-
-const ALL_CATEGORIES = Object.keys(CATEGORY_META) as AmenityCategory[]
+import { ALL_AMENITY_CATEGORIES, AMENITY_CATEGORY_META } from '@/lib/amenities'
+import AmenityIcon from '@/components/common/AmenityIcon'
 
 interface AmenityLayerProps {
   items: AmenityItem[]
@@ -22,11 +12,10 @@ interface AmenityLayerProps {
 
 /**
  * Vẽ các tiện ích lên bản đồ bằng marker + filter theo loại + popup chi tiết.
- * Không dùng ảnh ngoài: icon là emoji trong badge SVG (thuần CSS/SVG).
  */
 export default function AmenityLayer({ items }: AmenityLayerProps) {
   const [enabled, setEnabled] = useState<Set<AmenityCategory>>(
-    () => new Set(ALL_CATEGORIES),
+    () => new Set(ALL_AMENITY_CATEGORIES),
   )
   const [openId, setOpenId] = useState<number | null>(null)
 
@@ -41,31 +30,48 @@ export default function AmenityLayer({ items }: AmenityLayerProps) {
 
   const visible = items.filter((i) => enabled.has(i.category))
   const openItem = visible.find((item) => item.id === openId)
+  const counts = ALL_AMENITY_CATEGORIES.reduce<Record<AmenityCategory, number>>(
+    (acc, cat) => {
+      acc[cat] = items.filter((item) => item.category === cat).length
+      return acc
+    },
+    { fuel: 0, hospital: 0, clinic: 0, school: 0, market: 0, supermarket: 0 },
+  )
 
   return (
     <>
       {/* Bộ lọc tiện ích nổi trên bản đồ (trên bottom sheet) */}
       <div className="amenity-filters">
-        {ALL_CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            aria-pressed={enabled.has(cat)}
-            onClick={() => toggle(cat)}
-            className={
-              'amenity-filter-chip' +
-              (enabled.has(cat) ? ' amenity-filter-chip--on' : '')
-            }
-          >
-            <span aria-hidden>{CATEGORY_META[cat].icon}</span>
-            <span>{vi.amenity.categories[cat]}</span>
-          </button>
-        ))}
+        {ALL_AMENITY_CATEGORIES.map((cat) => {
+          const isOn = enabled.has(cat)
+          const meta = AMENITY_CATEGORY_META[cat]
+          return (
+            <button
+              key={cat}
+              type="button"
+              aria-pressed={isOn}
+              onClick={() => toggle(cat)}
+              style={isOn ? { borderColor: meta.color } : undefined}
+              className={
+                'amenity-filter-chip' +
+                (isOn ? ' amenity-filter-chip--on' : ' opacity-70')
+              }
+            >
+              <AmenityIcon category={cat} size="sm" className={isOn ? '' : 'grayscale opacity-60'} />
+              <span>{vi.amenity.categories[cat]}</span>
+              {counts[cat] > 0 && (
+                <span className={`rounded-full px-1.5 text-[10px] font-semibold ${isOn ? 'bg-slate-100 text-slate-700' : 'bg-slate-200/70 text-slate-500'}`}>
+                  {counts[cat]}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
 
       {/* Marker tiện ích */}
       {visible.map((item) => {
-        const meta = CATEGORY_META[item.category]
+        const meta = AMENITY_CATEGORY_META[item.category]
         return (
           <Marker
             key={item.id}
@@ -85,7 +91,7 @@ export default function AmenityLayer({ items }: AmenityLayerProps) {
               aria-label={item.name ?? vi.amenity.categories[item.category]}
               aria-expanded={openId === item.id}
             >
-              {meta.icon}
+              <AmenityIcon category={item.category} size="md" />
             </button>
           </Marker>
         )
@@ -101,8 +107,18 @@ export default function AmenityLayer({ items }: AmenityLayerProps) {
           onClose={() => setOpenId(null)}
         >
           <div className="amenity-popup" onClick={(event) => event.stopPropagation()}>
-            <strong>{openItem.name ?? vi.amenity.categories[openItem.category]}</strong>
-            <span className="amenity-popup__sub">{vi.amenity.categories[openItem.category]}</span>
+            <div className="flex items-center gap-1.5">
+              <AmenityIcon category={openItem.category} size="sm" />
+              <strong className="text-slate-900">{openItem.name ?? vi.amenity.categories[openItem.category]}</strong>
+            </div>
+            <div className="mt-1 flex items-center gap-1.5">
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                {vi.amenity.categories[openItem.category]}
+              </span>
+              <span className="font-mono text-[11px] font-semibold text-primary-700">
+                {formatDistance(openItem.distanceM)}
+              </span>
+            </div>
             {openItem.address ? (
               <span className="amenity-popup__address">{openItem.address}</span>
             ) : (
@@ -110,9 +126,6 @@ export default function AmenityLayer({ items }: AmenityLayerProps) {
                 {vi.amenity.addressUnavailable}
               </span>
             )}
-            <span className="amenity-popup__sub">
-              {vi.amenity.distance}: {formatDistance(openItem.distanceM)}
-            </span>
           </div>
         </Popup>
       )}

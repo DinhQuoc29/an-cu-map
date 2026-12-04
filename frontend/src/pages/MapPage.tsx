@@ -105,9 +105,15 @@ export default function MapPage() {
 
       {/* Hint click khi chưa chọn vị trí */}
       {!selectedLocation && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-          <div className="bg-white/90 backdrop-blur-sm rounded-full px-4 py-2 shadow-md">
-            <p className="text-sm text-gray-600">{vi.map.clickHint}</p>
+        <div className="pointer-events-none absolute bottom-6 left-4 right-4 z-10 flex justify-center">
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm">
+            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-lg">
+              🗺️
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-800">{vi.map.clickHint}</p>
+              <p className="text-xs text-slate-500">{vi.map.clickSubHint}</p>
+            </div>
           </div>
         </div>
       )}
@@ -115,28 +121,36 @@ export default function MapPage() {
       {!isReportOpen && !isCompareOpen && (origin || selectedLocation || savedLocations.length > 0) && (
         <div className="map-dock">
           {origin && (
-            <section className="pointer-events-auto max-w-full rounded-lg bg-white p-2.5 text-xs text-gray-700 shadow-md" aria-label={vi.isochrone.title}>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-semibold">{vi.isochrone.title}</h2>
+            <section className="pointer-events-auto max-w-full rounded-2xl border border-slate-200/80 bg-white/95 p-3 text-xs text-slate-700 shadow-lg backdrop-blur-sm" aria-label={vi.isochrone.title}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold text-slate-900">{vi.isochrone.title}</h2>
+                <button type="button" className="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-200" onClick={() => setShowIsochrone(false)}>
+                  {vi.isochrone.hide}
+                </button>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <select value={mode} onChange={event => setMode(event.target.value as TravelMode)} aria-label={vi.isochrone.mode}
-                  className="rounded border border-gray-300 px-1.5 py-1">
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800">
                   {Object.entries(vi.commute.modes).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
                 </select>
-                <button type="button" className="rounded px-1.5 py-1 font-medium text-primary-700" onClick={() => setShowIsochrone(false)}>{vi.isochrone.hide}</button>
               </div>
-              {isochrone.isLoading && <p role="status" className="mt-1">{vi.isochrone.loading}</p>}
-              {isochrone.isError && <p role="alert" className="mt-1 text-red-700">{vi.isochrone.error}{' '}
-                <button type="button" className="underline" onClick={() => { void isochrone.refetch() }}>{vi.compare.retry}</button>
+              {isochrone.isLoading && <p role="status" className="mt-2 text-primary-700">{vi.isochrone.loading}</p>}
+              {isochrone.isError && <p role="alert" className="mt-2 text-red-700">{vi.isochrone.error}{' '}
+                <button type="button" className="font-medium underline" onClick={() => { void isochrone.refetch() }}>{vi.compare.retry}</button>
               </p>}
               {isochrone.data && <IsochroneLegend />}
-              <p className="mt-1 text-gray-500">Valhalla / OpenStreetMap · {vi.commute.disclaimer}</p>
+              <p className="mt-2 text-[11px] text-slate-400">Valhalla / OpenStreetMap · {vi.commute.disclaimer}</p>
             </section>
           )}
           <div className="flex flex-wrap gap-2">
             {selectedLocation && <button type="button" onClick={() => { setIsCompareOpen(false); setIsReportOpen(true) }}
-              className="pointer-events-auto rounded-lg bg-white px-3 py-2 text-sm font-medium text-primary-700 shadow-md">{vi.report.open}</button>}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-primary-700 shadow-lg hover:bg-slate-50">
+              <span aria-hidden="true">📋</span>{vi.report.open}
+            </button>}
             {savedLocations.length > 0 && <button type="button" onClick={() => { setIsReportOpen(false); setIsCompareOpen(true) }}
-              className="pointer-events-auto rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white shadow-md">{vi.compare.open(savedLocations.length)}</button>}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-3.5 py-2 text-sm font-semibold text-white shadow-lg hover:bg-primary-700">
+              <span aria-hidden="true">⚖️</span>{vi.compare.open(savedLocations.length)}
+            </button>}
           </div>
         </div>
       )}
@@ -152,6 +166,8 @@ export default function MapPage() {
         onClose={handleCloseSheet}
         destination={destination} mode={mode} onDestination={setDestination} onMode={setMode}
         comparisonState={comparisonState}
+        savedCount={savedLocations.length}
+        onOpenCompare={() => { setIsReportOpen(false); setIsCompareOpen(true) }}
         onAddLocation={() => {
           if (!selectedLocation || comparisonState !== 'available') return
           setSavedLocations(locations => [...locations, selectedLocation])

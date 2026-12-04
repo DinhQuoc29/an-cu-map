@@ -70,9 +70,9 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
         if (!(nextFocus instanceof Node) || !event.currentTarget.contains(nextFocus)) setIsOpen(false)
       }}
     >
-      <div className="flex items-center bg-white rounded-xl shadow-md px-3 py-2 gap-2">
+      <div className="flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-sm transition-shadow focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-500/20">
         {/* Icon tìm kiếm */}
-        <svg className="h-4 w-4 text-gray-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="h-4 w-4 text-primary-600 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
         </svg>
 
@@ -112,7 +112,7 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
           <button
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setQuery(''); setIsOpen(false) }}
-            className="text-gray-400 hover:text-gray-600"
+            className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
             aria-label={vi.map.clearSearch}
           >
             <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -166,10 +166,11 @@ export default function SearchBar({ onSelect }: SearchBarProps) {
                     onMouseEnter={() => setActiveIndex(i)}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleSelect(result)}
-                    className={`px-4 py-3 text-sm cursor-pointer transition-colors ${
-                      i === activeIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50 text-gray-700'
+                    className={`flex items-start gap-2.5 border-b border-slate-50 px-3.5 py-2.5 text-sm cursor-pointer transition-colors last:border-b-0 ${
+                      i === activeIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-slate-50 text-slate-700'
                     }`}
                   >
+                    <span aria-hidden="true" className="mt-0.5 text-xs text-slate-400">📍</span>
                     <span className="line-clamp-2">{result.displayName}</span>
                   </li>
                 ))

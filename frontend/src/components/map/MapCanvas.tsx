@@ -32,11 +32,25 @@ export default function MapCanvas({
     <MapView onLocationSelect={onLocationSelect} selectedLocation={selectedLocation} center={center} panelOpen={panelOpen}>
       {isochrone && <IsochroneLayer data={isochrone} />}
       <FloodLayer evidence={floodEvidence ?? []} reports={floodReports ?? []} />
-      {selectedLocation && <details className="flood-legend">
-        <summary>{vi.flood.mapLegend}</summary>
-        <p><span className="text-amber-700">◷</span> {vi.flood.mapHistorical}</p>
-        <p><span className="text-cyan-700">≈</span> {vi.flood.mapCommunity}</p>
-      </details>}
+      {selectedLocation && (
+        <details className="flood-legend">
+          <summary className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-[10px] font-bold text-amber-900">◷</span>
+            <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-cyan-700 text-[10px] font-bold text-white">≈</span>
+            <span>{vi.flood.mapLegend}</span>
+          </summary>
+          <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
+            <p className="flex items-center gap-2 !mt-0">
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-900">◷</span>
+              <span>{vi.flood.mapHistorical}</span>
+            </p>
+            <p className="flex items-center gap-2 !mt-0">
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-700 text-xs font-bold text-white">≈</span>
+              <span>{vi.flood.mapCommunity}</span>
+            </p>
+          </div>
+        </details>
+      )}
       {selectedLocation && amenityItems && <AmenityLayer items={amenityItems} />}
     </MapView>
   )
