@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback } from 'react'
+import { lazy, Suspense, useState, useCallback, useMemo } from 'react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import CardErrorBoundary from '@/components/common/CardErrorBoundary'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
@@ -12,8 +12,10 @@ import type { CommuteDestination, TravelMode } from '@/api/types'
 import { useAmenities } from '@/hooks/useAmenities'
 import { useFloodAssessment } from '@/hooks/useFloodAssessment'
 import { useCommunityFlood } from '@/hooks/useCommunityFlood'
+import { toReportParams, useReport } from '@/hooks/useReport'
 import { useSavedHomes, type SavedHome } from '@/hooks/useSavedHomes'
 import type { LatLng } from '@/lib/geo'
+import { decodeRouteShape } from '@/lib/routeShape'
 import { vi } from '@/lib/i18n'
 
 const MapCanvas = lazy(() => import('@/components/map/MapCanvas'))
@@ -36,6 +38,14 @@ export default function MapPage() {
   const [showIsochrone, setShowIsochrone] = useState(false)
   const [destination, setDestination] = useState<CommuteDestination | null>(null)
   const [mode, setMode] = useState<TravelMode>('motor_scooter')
+  const showRoute = destination !== null && !showIsochrone && !isCompareOpen && !homesSheet
+  const report = useReport(selectedLocation && (isReportOpen || showRoute)
+    ? toReportParams(selectedLocation, destination, mode) : null)
+  const routeShape = showRoute ? report.data?.commute?.find(result => result.mode === mode)?.shape : null
+  const mapRoute = useMemo(() => {
+    const coordinates = routeShape ? decodeRouteShape(routeShape) : null
+    return coordinates && destination ? { coordinates, destination } : undefined
+  }, [routeShape, destination])
   const origin = showIsochrone ? selectedLocation : null
   const isochrone = useQuery({
     queryKey: ['isochrone', origin?.id, mode],
@@ -86,6 +96,26 @@ export default function MapPage() {
     return true
   }
 
+  const toggleSavedHome = () => {
+    if (!selectedLocation) return
+
+    const existing = homes.find(home => home.id === selectedLocation.id)
+    if (existing) {
+      if (updateHome(existing.id)) {
+        setSavedLocations(locations => locations.filter(location => location.id !== existing.id))
+      }
+      return
+    }
+
+    updateHome(selectedLocation.id, {
+      ...selectedLocation,
+      label: selectedLocation.label?.trim() || vi.report.coords(selectedLocation.lat, selectedLocation.lng),
+      price: '',
+      notes: '',
+      status: 'considering',
+    })
+  }
+
   return (
     <div className={`map-page relative w-screen overflow-hidden ${panelOpen ? 'map-page--panel' : ''}`}>
       <main className="absolute inset-0">
@@ -107,6 +137,7 @@ export default function MapPage() {
             onLocationSelect={handleLocationSelect}
             selectedLocation={selectedLocation}
             center={mapCenter}
+            route={mapRoute}
             isochrone={origin ? isochrone.data : undefined}
             floodReports={floodReports.data}
             floodEvidence={flood.data?.evidence}
@@ -120,12 +151,6 @@ export default function MapPage() {
       <div className="map-search">
         <div className="w-full max-w-sm">
           <SearchBar onSelect={handleSearchSelect} />
-          {!panelOpen && (
-            <button type="button" onClick={() => openHomes(null)}
-              className="mt-2 min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-primary-700 shadow-md">
-              {vi.homes.open(homes.length)}
-            </button>
-          )}
         </div>
       </div>
 
@@ -144,13 +169,16 @@ export default function MapPage() {
         </div>
       )}
 
-      {!panelOpen && (origin || selectedLocation || savedLocations.length > 0) && (
+      {!panelOpen && (origin || selectedLocation || savedLocations.length > 0 || homes.length > 0) && (
         <div className="map-dock">
           {origin && (
             <section className="pointer-events-auto max-w-full rounded-2xl border border-slate-200/80 bg-white/95 p-3 text-xs text-slate-700 shadow-lg backdrop-blur-sm" aria-label={vi.isochrone.title}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold text-slate-900">{vi.isochrone.title}</h2>
-                <button type="button" className="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-200" onClick={() => setShowIsochrone(false)}>
+                <button type="button" className="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-200" onClick={() => {
+                  setShowIsochrone(false)
+                  setIsReportOpen(true)
+                }}>
                   {vi.isochrone.hide}
                 </button>
               </div>
@@ -169,9 +197,13 @@ export default function MapPage() {
             </section>
           )}
           <div className="flex flex-wrap gap-2">
-            {selectedLocation && <button type="button" onClick={() => { setIsCompareOpen(false); setIsReportOpen(true) }}
+            <button type="button" onClick={() => openHomes(null)}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-primary-700 shadow-lg hover:bg-slate-50">
-              <span aria-hidden="true">📋</span>{vi.report.open}
+              {vi.homes.open(homes.length)}
+            </button>
+            {selectedLocation && !origin && <button type="button" onClick={() => { setIsCompareOpen(false); setIsReportOpen(true) }}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-primary-700 shadow-lg hover:bg-slate-50">
+              <img src="/petition.png" alt="" aria-hidden="true" className="h-5 w-5 object-contain" />{vi.report.open}
             </button>}
             {savedLocations.length > 0 && <button type="button" onClick={() => { setIsReportOpen(false); setIsCompareOpen(true) }}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-3.5 py-2 text-sm font-semibold text-white shadow-lg hover:bg-primary-700">
@@ -188,6 +220,7 @@ export default function MapPage() {
         key={selectedLocation?.id}
         location={selectedLocation}
         locationLabel={selectedLocation?.label}
+        report={report}
         isOpen={isReportOpen}
         onClose={handleCloseSheet}
         destination={destination} mode={mode} onDestination={setDestination} onMode={setMode}
@@ -201,10 +234,10 @@ export default function MapPage() {
           setIsCompareOpen(true)
         }}
         onShowIsochrone={() => { setIsReportOpen(false); setShowIsochrone(true) }}
-        onSaveHome={() => openHomes(selectedLocation)}
+        onSaveHome={toggleSavedHome}
         isHomeSaved={homes.some(home => home.id === selectedLocation?.id)}
       />
-      {isCompareOpen && <CompareSheet locations={savedLocations} destination={destination} mode={mode}
+      {isCompareOpen && <CompareSheet locations={savedLocations} homes={homes} destination={destination} mode={mode}
         onDestination={setDestination} onMode={setMode}
         onRemove={id => setSavedLocations(locations => locations.filter(location => location.id !== id))}
         onClose={() => setIsCompareOpen(false)} />}

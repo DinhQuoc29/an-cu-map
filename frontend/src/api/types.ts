@@ -155,6 +155,8 @@ export interface RouteResult {
   distanceM: number
   /** Luôn true — Valhalla không tính kẹt xe */
   idealOnly: true
+  /** Tuyến đường do Valhalla trả về dưới dạng polyline6. */
+  shape?: string | null
 }
 
 // ─── Report (tổng hợp) ───────────────────────────────────────────────────────

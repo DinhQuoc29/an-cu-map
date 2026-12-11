@@ -5,7 +5,7 @@ import { vi } from '@/lib/i18n'
 import useSheetFocus from '@/hooks/useSheetFocus'
 import SheetHandle from '@/components/common/SheetHandle'
 import TravelModeIcon from '@/components/common/TravelModeIcon'
-import { toReportParams, useReport } from '@/hooks/useReport'
+import type { useReport } from '@/hooks/useReport'
 import { useCurrentAirQuality } from '@/hooks/useCurrentAirQuality'
 import { useCurrentTemperature } from '@/hooks/useCurrentTemperature'
 import AirQualityCard from './AirQualityCard'
@@ -16,6 +16,7 @@ import CardErrorBoundary from '@/components/common/CardErrorBoundary'
 interface Props {
   location: LatLng | null
   locationLabel?: string | null
+  report: Pick<ReturnType<typeof useReport>, 'data' | 'isFetching' | 'refetch'>
   isOpen: boolean
   onClose: () => void
   destination: CommuteDestination | null
@@ -36,6 +37,7 @@ type SectionKey = 'amenities' | 'commute' | 'air'
 export default function ReportSheet({
   location,
   locationLabel,
+  report,
   isOpen,
   onClose,
   destination,
@@ -50,13 +52,13 @@ export default function ReportSheet({
   onSaveHome,
   isHomeSaved,
 }: Props) {
-  const { data, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
+  const { data, isFetching, refetch } = report
   const currentQuery = useCurrentAirQuality(isOpen ? location : null)
   const current = currentQuery.isError ? null : currentQuery.data
   const temperatureQuery = useCurrentTemperature(isOpen ? location : null)
   const { dialogRef, focusTargetRef } = useSheetFocus<HTMLButtonElement>(isOpen && !!location, false)
   const [expanded, setExpanded] = useState(false)
-  const [section, setSection] = useState<SectionKey>('amenities')
+  const [section, setSection] = useState<SectionKey>('commute')
   const [copied, setCopied] = useState(false)
 
   if (!isOpen || !location) return null
@@ -74,15 +76,6 @@ export default function ReportSheet({
 
   const tabs: { key: SectionKey; label: ReactNode; summary: string }[] = [
     {
-      key: 'amenities',
-      label: vi.report.sections.amenities,
-      summary: data?.amenities?.accessScore != null
-        ? `${data.amenities.accessScore}/100`
-        : data?.amenities
-          ? `${data.amenities.items.length} điểm`
-          : '…',
-    },
-    {
       key: 'commute',
       label: (
         <span className="inline-flex items-center gap-1">
@@ -99,8 +92,27 @@ export default function ReportSheet({
         : 'Đặt điểm đến',
     },
     {
+      key: 'amenities',
+      label: (
+        <span className="inline-flex items-center gap-1">
+          <img src="/point-of-interest.png" alt="" aria-hidden="true" className="h-4 w-4 object-contain" />
+          <span>{vi.report.sections.amenities}</span>
+        </span>
+      ),
+      summary: data?.amenities?.accessScore != null
+        ? `${data.amenities.accessScore}/100`
+        : data?.amenities
+          ? `${data.amenities.items.length} điểm`
+          : '…',
+    },
+    {
       key: 'air',
-      label: vi.report.sections.air,
+      label: (
+        <span className="inline-flex items-center gap-1">
+          <img src="/atmosphere.png" alt="" aria-hidden="true" className="h-4 w-4 object-contain" />
+          <span>{vi.report.sections.air}</span>
+        </span>
+      ),
       summary: current?.aqi
         ? `${current.aqi.value} ${vi.airQuality.currentScale}`
         : data?.airQuality ? `${data.airQuality.pm25.value.toFixed(1)} µg/m³` : '…',
@@ -132,21 +144,42 @@ export default function ReportSheet({
               </span>
               <span className="text-xs text-slate-400">{vi.app.tagline}</span>
             </div>
-            <h2 id="report-sheet-title" className="mt-1 text-base font-bold text-slate-900 line-clamp-2" title={locationLabel ?? vi.report.title}>
-              {locationLabel ?? vi.report.title}
+            <h2 id="report-sheet-title" className="mt-1 text-base font-bold text-slate-900">
+              {vi.report.title}
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-slate-500">{coordsText}</span>
-              <button
-                type="button"
-                onClick={handleCopyCoords}
-                className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:bg-slate-200"
-              >
-                {copied ? vi.report.copiedCoords : vi.report.copyCoords}
-              </button>
+              <span className="group relative inline-flex">
+                <button
+                  type="button"
+                  onClick={handleCopyCoords}
+                  aria-label={`${copied ? vi.report.copiedCoords : vi.report.copyCoords}: ${coordsText}`}
+                  className="cursor-copy rounded-sm font-mono text-xs text-slate-500 underline decoration-dotted decoration-slate-300 underline-offset-2 transition-colors hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                >
+                  {coordsText}
+                </button>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-0 top-full z-40 mt-1 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-white shadow-sm transition-opacity ${
+                    copied ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                  }`}
+                >
+                  {copied ? vi.report.copiedCoords : vi.report.copyCoords}
+                </span>
+              </span>
               {onSaveHome && isInsideHanoi(location) && (
-                <button type="button" onClick={onSaveHome} className="rounded-md bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700">
-                  {isHomeSaved ? vi.homes.edit : vi.homes.saveLocation}
+                <button
+                  type="button"
+                  onClick={onSaveHome}
+                  aria-label={isHomeSaved ? vi.homes.removeSavedLocation : vi.homes.saveLocation}
+                  aria-pressed={!!isHomeSaved}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                >
+                  <img
+                    src={isHomeSaved ? '/bookmark (1).png' : '/bookmark.png'}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-5 w-5 object-contain"
+                  />
                 </button>
               )}
             </div>
@@ -193,6 +226,7 @@ export default function ReportSheet({
               onDestChange={onDestination}
               onModeChange={onMode}
               currentMode={mode}
+              origin={{ ...location, label: locationLabel }}
               destination={destination}
               hasDest={destination !== null}
             />
@@ -212,8 +246,8 @@ export default function ReportSheet({
 
       <div className="panel-actions">
         {comparisonState === 'available' ? (
-          <button type="button" onClick={onAddLocation} className="panel-action panel-action--primary">
-            <span aria-hidden="true">⚖️</span>
+          <button type="button" onClick={onAddLocation} className="panel-action text-slate-900">
+            <img src="/equilibrium.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
             <span>{vi.compare.add}</span>
           </button>
         ) : savedCount > 0 && onOpenCompare ? (
@@ -228,7 +262,7 @@ export default function ReportSheet({
         )}
         {isInsideHanoi(location) && (
           <button type="button" onClick={onShowIsochrone} className="panel-action">
-            <span aria-hidden="true">🕒</span>
+            <img src="/topografico.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
             <span>{vi.isochrone.show}</span>
           </button>
         )}

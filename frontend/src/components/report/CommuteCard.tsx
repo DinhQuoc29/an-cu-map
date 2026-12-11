@@ -3,7 +3,7 @@ import { formatDuration, formatDistance } from '@/lib/geo'
 import type { CommuteDestination, RouteResult, TravelMode } from '@/api/types'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import TravelModeIcon from '@/components/common/TravelModeIcon'
-import CommuteInput from './CommuteInput'
+import CommuteInput, { type CommuteOrigin } from './CommuteInput'
 import SourceBadge from '@/components/common/SourceBadge'
 import ConfidenceBadge from '@/components/common/ConfidenceBadge'
 
@@ -11,6 +11,7 @@ interface CommuteCardProps {
   data: RouteResult[] | null
   isLoading: boolean
   onDestChange: (dest: CommuteDestination | null) => void
+  origin?: CommuteOrigin
   destination?: CommuteDestination | null
   onModeChange: (mode: TravelMode) => void
   currentMode: TravelMode
@@ -22,6 +23,7 @@ export default function CommuteCard({
   data,
   isLoading,
   onDestChange,
+  origin,
   destination,
   onModeChange,
   currentMode,
@@ -38,6 +40,7 @@ export default function CommuteCard({
       {/* Luôn hiện CommuteInput để có thể đổi điểm đến */}
       <CommuteInput
         onDestChange={onDestChange}
+        origin={origin}
         destination={destination}
         onModeChange={onModeChange}
         currentMode={currentMode}
@@ -67,7 +70,7 @@ export default function CommuteCard({
         )}
 
         {hasDest && !isLoading && data && data.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2">
             {data.map((route) => {
               const selected = route.mode === currentMode
               return (
@@ -75,20 +78,33 @@ export default function CommuteCard({
                   key={route.mode}
                   type="button"
                   onClick={() => onModeChange(route.mode)}
-                  className={`rounded-xl border p-2.5 text-left transition-all ${
+                  aria-pressed={selected}
+                  className={`w-full min-w-0 rounded-2xl border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${
                     selected
-                      ? 'border-primary-500 bg-primary-50/70 ring-1 ring-primary-500/20'
-                      : 'border-slate-200/80 bg-slate-50/60 hover:bg-slate-50'
+                      ? 'border-primary-200 bg-primary-50/60'
+                      : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                    <TravelModeIcon mode={route.mode} size="sm" />
-                    <span className={selected ? 'font-semibold text-primary-800' : 'font-medium'}>
-                      {vi.commute.modes[route.mode]}
+                  <span className={`mb-2.5 flex items-center gap-2 text-xs font-semibold ${selected ? 'text-primary-800' : 'text-slate-700'}`}>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white">
+                      <TravelModeIcon mode={route.mode} size="sm" />
                     </span>
-                  </div>
-                  <p className="mt-1 text-base font-bold text-slate-900">{formatDuration(route.durationS)}</p>
-                  <p className="text-xs font-mono text-slate-500">{formatDistance(route.distanceM)}</p>
+                    {vi.commute.modes[route.mode]}
+                  </span>
+                  <span className="grid grid-cols-2 divide-x divide-slate-200">
+                    <span className="min-w-0 pr-3">
+                      <span className="block text-xs font-medium text-slate-600">{vi.commute.estimatedTime}</span>
+                      <span className="mt-1 block text-lg font-bold leading-tight tabular-nums text-slate-900">
+                        {formatDuration(route.durationS)}
+                      </span>
+                    </span>
+                    <span className="min-w-0 pl-3">
+                      <span className="block text-xs font-medium text-slate-600">{vi.commute.distance}</span>
+                      <span className="mt-1 block text-lg font-bold leading-tight tabular-nums text-slate-900">
+                        {formatDistance(route.distanceM)}
+                      </span>
+                    </span>
+                  </span>
                 </button>
               )
             })}

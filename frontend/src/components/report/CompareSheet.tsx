@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import type { CommuteDestination, LocationReport, TravelMode } from '@/api/types'
 import { reportOptions, toReportParams } from '@/hooks/useReport'
+import { currentAirQualityOptions } from '@/hooks/useCurrentAirQuality'
+import type { SavedHome } from '@/hooks/useSavedHomes'
 import useSheetFocus from '@/hooks/useSheetFocus'
 import SheetHandle from '@/components/common/SheetHandle'
 import { formatDistance, formatDuration, type LatLng } from '@/lib/geo'
@@ -13,6 +15,7 @@ export type SavedLocation = LatLng & { id: string; label: string | null }
 
 interface Props {
   locations: SavedLocation[]
+  homes: SavedHome[]
   destination: CommuteDestination | null
   mode: TravelMode
   onDestination: (dest: CommuteDestination | null) => void
@@ -24,14 +27,23 @@ interface Props {
 interface CompareMetric {
   label: string
   icon: ReactNode
-  numeric: (report: LocationReport) => number | null | undefined
-  display: (report: LocationReport) => string | null
+  cells: { value: string; score?: number | null; detail?: ReactNode }[]
   prefer: 'higher' | 'lower'
 }
 
-function commuteValue(report: LocationReport) {
-  const route = report.commute?.[0]
-  return route ? `${formatDuration(route.durationS)} · ${formatDistance(route.distanceM)}` : null
+const aqiTime = new Intl.DateTimeFormat('vi-VN', {
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh',
+})
+
+function parseComparablePrice(price: string) {
+  const match = /^(?:(bán|thuê)\s+)?(\d+(?:[.,]\d{1,2})?)\s*(nghìn|triệu|tỷ|tỉ)(?:\s*(?:đồng|vnđ))?\s*(\/\s*tháng)?$/u
+    .exec(price.trim().toLowerCase())
+  if (!match) return null
+  const [, transaction, amount, unit, monthly] = match
+  if (!amount) return null
+  const kind = monthly && transaction !== 'bán' ? 'monthlyRent' : !monthly && transaction === 'bán' ? 'sale' : null
+  const value = Math.round(Number(amount.replace(',', '.')) * (unit === 'nghìn' ? 1e3 : unit === 'triệu' ? 1e6 : 1e9))
+  return kind && Number.isSafeInteger(value) && value > 0 ? { kind, value } : null
 }
 
 function findBestIndices(values: (number | null | undefined)[], prefer: 'higher' | 'lower'): Set<number> {
@@ -47,7 +59,7 @@ function findBestIndices(values: (number | null | undefined)[], prefer: 'higher'
   return new Set(winners)
 }
 
-export default function CompareSheet({ locations, destination, mode, onDestination, onMode, onRemove, onClose }: Props) {
+export default function CompareSheet({ locations, homes, destination, mode, onDestination, onMode, onRemove, onClose }: Props) {
   const labels = vi.compare
   const { dialogRef, focusTargetRef: closeButtonRef } = useSheetFocus<HTMLButtonElement>(true, false)
   const [expanded, setExpanded] = useState(false)
@@ -57,39 +69,92 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
       enabled: locations.length >= 2,
     })),
   })
+  const currentAir = useQueries({
+    queries: locations.map(location => currentAirQualityOptions(locations.length >= 2 ? location : null)),
+  })
+  const prices = locations.map(location => homes.find(home => home.id === location.id)?.price.trim() || '')
+  const parsedPrices = prices.map(parseComparablePrice)
+  const priceKind = parsedPrices.find(price => price !== null)?.kind
+  const pricesComparable = priceKind && prices.every((price, index) => !price || parsedPrices[index]?.kind === priceKind)
+  const reportValue = (index: number, read: (report: LocationReport) => string | null | undefined) => {
+    const query = reports[index]
+    return query?.data ? read(query.data) ?? labels.unavailable
+      : query?.isLoading ? vi.report.loading : labels.unavailable
+  }
 
   const metrics: CompareMetric[] = [
     {
+      label: labels.price,
+      icon: '💰',
+      cells: prices.map((price, index) => ({
+        value: price || labels.noPrice,
+        score: pricesComparable ? parsedPrices[index]?.value : null,
+      })),
+      prefer: 'lower',
+    },
+    {
+      label: labels.commute,
+      icon: <TravelModeIcon mode={mode} size="xs" />,
+      cells: reports.map((query, index) => {
+        const route = query.data?.commute?.find(entry => entry.mode === mode)
+        return {
+          value: destination ? reportValue(index, () => route
+            ? `${formatDuration(route.durationS)} · ${formatDistance(route.distanceM)}` : null) : '—',
+          score: route ? Math.round(route.durationS / 60) : null,
+        }
+      }),
+      prefer: 'lower',
+    },
+    {
       label: labels.amenity,
-      icon: '📍',
-      numeric: report => report.amenities?.accessScore,
-      display: report => (report.amenities?.accessScore != null ? `${report.amenities.accessScore}/100` : null),
+      icon: <img src="/point-of-interest.png" alt="" className="h-4 w-4 object-contain" />,
+      cells: reports.map((query, index) => {
+        const amenities = query.data?.amenities
+        const score = amenities?.accessScore
+        return {
+          value: reportValue(index, () => score == null ? null : `${score}/100`),
+          score,
+          detail: !!amenities?.categoryStats?.length && (
+            <details className="mt-2 text-[11px] font-normal text-slate-600">
+              <summary className="cursor-pointer font-medium">{labels.amenityDetails}</summary>
+              <dl className="mt-1.5 space-y-1">
+                {amenities.categoryStats.map(stat => (
+                  <div key={stat.category}>
+                    <dt className="inline font-medium">{vi.amenity.categories[stat.category]}</dt>{' '}
+                    <dd className="inline">{stat.nearestDistanceM == null
+                      ? vi.compare.amenityOutsideRadius : formatDistance(stat.nearestDistanceM)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ),
+        }
+      }),
       prefer: 'higher',
     },
     {
       label: labels.air,
-      icon: '🍃',
-      numeric: report => report.airQuality?.pm25.value,
-      display: report => (report.airQuality ? `${report.airQuality.pm25.value.toFixed(1)} µg/m³` : null),
-      prefer: 'lower',
-    },
-    {
-      label: labels.flood,
-      icon: '🌊',
-      numeric: () => null,
-      display: report => (report.floodRisk ? `${report.floodRisk.nearbyPointsCount} điểm` : null),
+      icon: <img src="/atmosphere.png" alt="" className="h-4 w-4 object-contain" />,
+      cells: reports.map((query, index) => {
+        const pm25 = query.data?.airQuality?.pm25.value
+        const aqi = currentAir[index]?.data?.aqi
+        const time = aqi ? Date.parse(aqi.updatedAt) : NaN
+        return {
+          value: reportValue(index, () => pm25 == null ? null : `${pm25.toFixed(1)} µg/m³`),
+          score: pm25 == null ? null : Number(pm25.toFixed(1)),
+          detail: (
+            <div className="mt-2 border-t border-slate-200/80 pt-1.5 text-[11px] font-normal text-slate-600">
+              <p>{vi.airQuality.currentTitle}</p>
+              <p className="font-medium">{aqi ? `${aqi.value} ${vi.airQuality.currentScale}`
+                : currentAir[index]?.isLoading ? vi.report.loading : labels.unavailable}</p>
+              {Number.isFinite(time) && <p>{aqiTime.format(time)}</p>}
+            </div>
+          ),
+        }
+      }),
       prefer: 'lower',
     },
   ]
-  if (destination) {
-    metrics.push({
-      label: labels.commute,
-      icon: <TravelModeIcon mode={mode} size="xs" />,
-      numeric: report => report.commute?.[0]?.durationS,
-      display: commuteValue,
-      prefer: 'lower',
-    })
-  }
 
   return (
     <div
@@ -141,10 +206,7 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
                   <td className="p-2.5" />
                   {locations.map((location, index) => (
                     <th scope="col" key={location.id} className="min-w-32 max-w-56 p-2.5 text-slate-800">
-                      <span className="inline-flex items-center rounded-md bg-primary-100 px-1.5 py-0.5 text-[10px] font-bold text-primary-800">
-                        #{index + 1}
-                      </span>
-                      <span className="mt-1 block break-words text-xs font-bold text-slate-900">
+                      <span className="block break-words text-xs font-bold text-slate-900">
                         {location.label ?? labels.location(index + 1)}
                       </span>
                       <span className="mt-0.5 block font-mono text-[11px] font-normal text-slate-400">
@@ -174,10 +236,7 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
               {locations.length >= 2 && (
                 <tbody>
                   {metrics.map(metric => {
-                    const best = findBestIndices(
-                      reports.map(query => (query.data ? metric.numeric(query.data) : null)),
-                      metric.prefer,
-                    )
+                    const best = findBestIndices(metric.cells.map(cell => cell.score), metric.prefer)
                     return (
                       <tr key={metric.label} className="border-b border-slate-100 last:border-b-0">
                         <th scope="row" className="min-w-28 p-2.5 text-xs font-semibold text-slate-700">
@@ -187,26 +246,22 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
                           </span>
                         </th>
                         {locations.map((location, index) => {
-                          const query = reports[index]
+                          const cell = metric.cells[index]
                           const isBest = best.has(index)
-                          const valueText = query?.data
-                            ? metric.display(query.data) ?? labels.unavailable
-                            : query?.isLoading
-                              ? vi.report.loading
-                              : labels.unavailable
                           return (
                             <td
                               key={location.id}
-                              className={`p-2.5 text-xs ${
+                              className={`p-2.5 align-top text-xs ${
                                 isBest ? 'bg-emerald-50/70 font-semibold text-emerald-900' : 'text-slate-800'
                               }`}
                             >
-                              <span>{valueText}</span>
+                              <span>{cell?.value ?? labels.unavailable}</span>
                               {isBest && (
                                 <span className="ml-1.5 inline-block rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
                                   {labels.bestBadge}
                                 </span>
                               )}
+                              {cell?.detail}
                             </td>
                           )
                         })}
@@ -219,10 +274,26 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
           </div>
         )}
 
-        {locations.length >= 2 && (
+        {locations.length >= 2 && destination && (
           <p className="rounded-xl bg-slate-100/80 p-2.5 text-[11px] italic text-slate-600">
-            {vi.flood.historicalDisclaimer} {destination && vi.commute.disclaimer}
+            {vi.commute.disclaimer}
           </p>
+        )}
+        {locations.length >= 2 && (
+          <details className="rounded-2xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
+            <summary className="cursor-pointer font-semibold">{labels.additional}</summary>
+            <h3 className="mt-3 font-medium">{labels.flood}</h3>
+            <dl className="mt-1 divide-y divide-slate-100">
+              {locations.map((location, index) => (
+                <div key={location.id} className="flex items-start justify-between gap-3 py-1.5">
+                  <dt className="min-w-0 break-words">{location.label ?? labels.location(index + 1)}</dt>
+                  <dd className="shrink-0 tabular-nums">{reportValue(index, report => report.floodRisk
+                    ? vi.amenity.count(report.floodRisk.nearbyPointsCount) : null)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-1 text-[11px] text-slate-500">{vi.flood.historicalDisclaimer}</p>
+          </details>
         )}
         {locations.length < 3 && (
           <button

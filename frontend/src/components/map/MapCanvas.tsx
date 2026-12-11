@@ -5,12 +5,14 @@ import IsochroneLayer from './IsochroneLayer'
 import type { Isochrone } from '@/api/isochrone'
 import type { AmenityItem, CommunityFloodReport, FloodEvidence } from '@/api/types'
 import type { LatLng } from '@/lib/geo'
+import type { MapRoute } from '@/lib/routeShape'
 import { vi } from '@/lib/i18n'
 
 interface MapCanvasProps {
   onLocationSelect: (position: LatLng, label?: string | null) => void
   selectedLocation: LatLng | null
   center: LatLng | null
+  route?: MapRoute
   isochrone?: Isochrone
   floodReports?: CommunityFloodReport[]
   amenityItems?: AmenityItem[]
@@ -22,6 +24,7 @@ export default function MapCanvas({
   onLocationSelect,
   selectedLocation,
   center,
+  route,
   isochrone,
   floodReports,
   amenityItems,
@@ -29,7 +32,7 @@ export default function MapCanvas({
   panelOpen,
 }: MapCanvasProps) {
   return (
-    <MapView onLocationSelect={onLocationSelect} selectedLocation={selectedLocation} center={center} panelOpen={panelOpen}>
+    <MapView onLocationSelect={onLocationSelect} selectedLocation={selectedLocation} center={center} panelOpen={panelOpen} route={route}>
       {isochrone && <IsochroneLayer data={isochrone} />}
       <FloodLayer evidence={floodEvidence ?? []} reports={floodReports ?? []} />
       {selectedLocation && (

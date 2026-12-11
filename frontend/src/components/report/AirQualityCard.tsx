@@ -82,7 +82,7 @@ export default function AirQualityCard({
   return (
     <div className="report-card">
       <div className="mb-3 flex items-center gap-2">
-        <span aria-hidden="true" className="text-base">🍃</span>
+        <img src="/atmosphere.png" alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
         <h3 className="text-sm font-bold text-slate-900">{labels.title}</h3>
       </div>
 

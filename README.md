@@ -82,7 +82,7 @@ Sau khi đã build tiles, mỗi lần làm việc cần mở Docker Desktop và 
 ```powershell
 docker compose up -d db valhalla
 docker compose --profile local-db ps
-curl.exe http://localhost:8002/status
+curl.exe http://127.0.0.1:8002/status
 ```
 
 Chỉ chạy backend sẽ không tự khởi động Valhalla. Nếu gặp `Connection refused`

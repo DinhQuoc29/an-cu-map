@@ -81,6 +81,25 @@ public class PhotonClient {
         return uniqueResults.values().stream().limit(MAX_RESULTS).toList();
     }
 
+    @Cacheable(value = "reverseGeocodeCache", unless = "#result == null")
+    public Mono<String> reverse(double lat, double lng) {
+        return webClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/reverse")
+                        .queryParam("lat", lat)
+                        .queryParam("lon", lng)
+                        .queryParam("radius", 0.25)
+                        .queryParam("limit", 1)
+                        .build())
+                .retrieve()
+                .bodyToMono(PhotonFeatureCollection.class)
+                .timeout(Duration.ofSeconds(5))
+                .flatMapIterable(collection -> collection.features() == null ? List.of() : collection.features())
+                .map(feature -> formatDisplayName(feature.properties()))
+                .filter(name -> !name.isBlank())
+                .next()
+                .doOnError(ex -> log.warn("Photon reverse geocoding failed: {}", ex.getMessage()));
+    }
+
     private List<GeocodeResultDto> toGeocodeResults(PhotonFeatureCollection collection) {
         if (collection == null || collection.features() == null) return List.of();
 
@@ -98,13 +117,14 @@ public class PhotonClient {
                     String placeId = properties != null && properties.osmId() != null
                             ? properties.osmType() + "-" + properties.osmId()
                             : "photon-" + locationKey(lat, lng);
-                    return new GeocodeResultDto(placeId, displayName, lat, lng, null);
+                    return new GeocodeResultDto(placeId,
+                            displayName.isBlank() ? "Địa điểm tại Hà Nội" : displayName, lat, lng, null);
                 })
                 .toList();
     }
 
     private String formatDisplayName(PhotonProperties properties) {
-        if (properties == null) return "Địa điểm tại Hà Nội";
+        if (properties == null) return "";
 
         Set<String> parts = new LinkedHashSet<>();
         addPart(parts, properties.name());
@@ -117,8 +137,7 @@ public class PhotonClient {
         addPart(parts, properties.county());
         addPart(parts, properties.state());
 
-        String displayName = String.join(", ", parts);
-        return displayName.isBlank() ? "Địa điểm tại Hà Nội" : displayName;
+        return String.join(", ", parts);
     }
 
     private void addPart(Set<String> parts, String value) {

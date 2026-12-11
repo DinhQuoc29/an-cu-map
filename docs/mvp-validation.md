@@ -9,7 +9,7 @@ Mở Docker Desktop, sau đó chạy từ gốc dự án:
 ```powershell
 docker compose --profile local-db up -d db valhalla
 docker compose --profile local-db ps
-curl.exe http://localhost:8002/status
+curl.exe http://127.0.0.1:8002/status
 ```
 
 Khởi động backend và frontend theo README. `GET /api/health` trả trạng thái

@@ -19,7 +19,7 @@ export default function AmenityCard({ data, isLoading, onRetry }: AmenityCardPro
     return (
       <div className="report-card">
         <div className="mb-2 flex items-center gap-2">
-          <span aria-hidden="true" className="text-base">📍</span>
+          <img src="/point-of-interest.png" alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
           <h3 className="text-sm font-bold text-slate-900">{vi.amenity.title}</h3>
         </div>
         <LoadingSpinner size="sm" label="Đang tải dữ liệu tiện ích…" />
@@ -31,7 +31,7 @@ export default function AmenityCard({ data, isLoading, onRetry }: AmenityCardPro
     return (
       <div className="report-card">
         <div className="mb-2 flex items-center gap-2">
-          <span aria-hidden="true" className="text-base">📍</span>
+          <img src="/point-of-interest.png" alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
           <h3 className="text-sm font-bold text-slate-900">{vi.amenity.title}</h3>
         </div>
         <ErrorState message={vi.amenity.unavailable} onRetry={onRetry} />
@@ -43,7 +43,7 @@ export default function AmenityCard({ data, isLoading, onRetry }: AmenityCardPro
     return (
       <div className="report-card">
         <div className="mb-2 flex items-center gap-2">
-          <span aria-hidden="true" className="text-base">📍</span>
+          <img src="/point-of-interest.png" alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
           <h3 className="text-sm font-bold text-slate-900">{vi.amenity.title}</h3>
         </div>
         <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">{vi.amenity.noData}</p>
@@ -61,7 +61,7 @@ export default function AmenityCard({ data, isLoading, onRetry }: AmenityCardPro
     <div className="report-card">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="text-base">📍</span>
+          <img src="/point-of-interest.png" alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
           <h3 className="text-sm font-bold text-slate-900">{vi.amenity.title}</h3>
         </div>
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">

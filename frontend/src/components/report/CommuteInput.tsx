@@ -1,22 +1,56 @@
 import { useState, useRef, useEffect, type KeyboardEvent } from 'react'
+import { skipToken, useQuery } from '@tanstack/react-query'
+import { reverseGeocode } from '@/api/geocode'
 import { useGeocode } from '@/hooks/useGeocode'
 import type { CommuteDestination, GeocodeResult, TravelMode } from '@/api/types'
 import { vi } from '@/lib/i18n'
 import { TRAVEL_MODES } from '@/lib/commute'
+import type { LatLng } from '@/lib/geo'
 import TravelModeIcon from '@/components/common/TravelModeIcon'
+
+export type CommuteOrigin = LatLng & { label?: string | null }
 
 interface CommuteInputProps {
   onDestChange: (dest: CommuteDestination | null) => void
+  origin?: CommuteOrigin
   destination?: CommuteDestination | null
   onModeChange: (mode: TravelMode) => void
   currentMode: TravelMode
+}
+
+function CommuteOriginField({ origin }: { origin: CommuteOrigin }) {
+  const { lat, lng, label } = origin
+  const address = useQuery({
+    queryKey: ['reverse-geocode', lat, lng],
+    queryFn: label ? skipToken : ({ signal }) => reverseGeocode({ lat, lng }, signal),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const displayName = label || address.data
+  const status = address.isPending ? vi.commute.lookingUpAddress
+    : address.isError ? vi.commute.addressUnavailable : vi.commute.addressNotFound
+
+  return (
+    <div className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+      <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center">
+        <img src="/gps.png" alt="" className="h-4 w-4 object-contain" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-slate-500">{vi.commute.origin}</p>
+        <div aria-live="polite">
+          <p className="break-words text-sm text-slate-800">{displayName || vi.report.coords(lat, lng)}</p>
+          {!displayName && <p className="text-xs text-slate-500">{status}</p>}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /**
  * Thanh nhập điểm đến + chọn phương tiện cho CommuteCard.
  * Dùng lại cùng logic tìm kiếm với SearchBar (useGeocode).
  */
-export default function CommuteInput({ onDestChange, onModeChange, currentMode, destination }: CommuteInputProps) {
+export default function CommuteInput({ onDestChange, onModeChange, currentMode, origin, destination }: CommuteInputProps) {
   const [draft, setDraft] = useState('')
   const query = destination?.label ?? draft
   const [isOpen, setIsOpen] = useState(false)
@@ -72,36 +106,68 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
     }
   }
 
+  const modePicker = (
+    <div className="grid grid-cols-4 gap-1.5">
+      {TRAVEL_MODES.map(({ key }) => {
+        const active = currentMode === key
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onModeChange(key)}
+            title={vi.commute.modes[key]}
+            aria-label={vi.commute.modes[key]}
+            aria-pressed={active}
+            className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-xs transition-all ${
+              active
+                ? 'border-primary-600 bg-primary-600 font-semibold text-white shadow-sm'
+                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <TravelModeIcon mode={key} size="md" inverted={active} />
+            <span className="text-[11px] leading-tight">{vi.commute.modes[key]}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+
   return (
     <div className="space-y-2.5">
-      {/* Thanh tìm kiếm điểm đến */}
+      {origin && modePicker}
+      {origin && <CommuteOriginField origin={origin} />}
       <div className="relative">
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 transition-colors focus-within:border-primary-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-primary-500/20">
-          <span className="text-slate-400 text-xs flex-shrink-0">📍</span>
-          <input
-            ref={inputRef}
-            role="combobox"
-            type="search"
-            value={query}
-            onChange={(e) => {
-              const value = e.target.value
-              setDraft(value)
-              setIsOpen(value.trim().length >= 3)
-              onDestChange(null)
-            }}
-            onKeyDown={handleKeyDown}
-            onFocus={() => !destination && query.trim().length >= 3 && setIsOpen(true)}
-            onBlur={() => setIsOpen(false)}
-            placeholder="Nhập điểm đến (nơi làm, học…)"
-            className="min-w-0 flex-1 text-sm outline-none bg-transparent placeholder-slate-400"
-            aria-label="Điểm đến"
-            aria-autocomplete="list"
-            aria-haspopup="listbox"
-            aria-controls={isOpen ? 'commute-search-results' : undefined}
-            aria-activedescendant={isOpen && !isDebouncing && !isLoading && !isError && activeIndex >= 0 && results[activeIndex] ? `commute-search-option-${activeIndex}` : undefined}
-            aria-expanded={isOpen && query.trim().length >= 3}
-            aria-busy={isOpen && (isDebouncing || isLoading)}
-          />
+          <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center">
+            <img src="/gps-red.png" alt="" className="h-4 w-4 object-contain" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            {origin && <span aria-hidden="true" className="text-xs font-medium text-slate-500">{vi.commute.destination}</span>}
+            <input
+              ref={inputRef}
+              role="combobox"
+              type="search"
+              value={query}
+              onChange={(e) => {
+                const value = e.target.value
+                setDraft(value)
+                setIsOpen(value.trim().length >= 3)
+                onDestChange(null)
+              }}
+              onKeyDown={handleKeyDown}
+              onFocus={() => !destination && query.trim().length >= 3 && setIsOpen(true)}
+              onBlur={() => setIsOpen(false)}
+              placeholder={vi.commute.destinationPlaceholder}
+              className="w-full min-w-0 bg-transparent text-sm text-slate-800 outline-none placeholder-slate-400"
+              aria-label={vi.commute.destination}
+              aria-autocomplete="list"
+              aria-haspopup="listbox"
+              aria-controls={isOpen ? 'commute-search-results' : undefined}
+              aria-activedescendant={isOpen && !isDebouncing && !isLoading && !isError && activeIndex >= 0 && results[activeIndex] ? `commute-search-option-${activeIndex}` : undefined}
+              aria-expanded={isOpen && query.trim().length >= 3}
+              aria-busy={isOpen && (isDebouncing || isLoading)}
+            />
+          </div>
           {isLoading && (
             <svg className="h-3.5 w-3.5 animate-spin text-primary-500" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -109,7 +175,7 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
             </svg>
           )}
           {query && (
-            <button type="button" onClick={handleClear} className="rounded p-0.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600" aria-label="Xóa">
+            <button type="button" onClick={handleClear} className="rounded p-0.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600" aria-label={vi.commute.clearDestination}>
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -166,30 +232,7 @@ export default function CommuteInput({ onDestChange, onModeChange, currentMode, 
         )}
       </div>
 
-      {/* Chọn phương tiện (hiển thị icon + nhãn rõ ràng) */}
-      <div className="grid grid-cols-4 gap-1.5">
-        {TRAVEL_MODES.map(({ key }) => {
-          const active = currentMode === key
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onModeChange(key)}
-              title={vi.commute.modes[key]}
-              aria-label={vi.commute.modes[key]}
-              aria-pressed={active}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-xs transition-all ${
-                active
-                  ? 'border-primary-600 bg-primary-600 font-semibold text-white shadow-sm'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <TravelModeIcon mode={key} size="md" inverted={active} />
-              <span className="text-[11px] leading-tight">{vi.commute.modes[key]}</span>
-            </button>
-          )
-        })}
-      </div>
+      {!origin && modePicker}
     </div>
   )
 }

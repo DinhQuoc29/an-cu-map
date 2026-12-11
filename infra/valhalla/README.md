@@ -53,7 +53,7 @@ nhiều tài nguyên hơn.
 
 ```bash
 docker compose up -d valhalla
-# Kiểm tra: curl http://localhost:8002/status
+# Kiểm tra: curl http://127.0.0.1:8002/status
 ```
 
 Nếu cần dựng lại graph, dừng service trước, chạy lại lệnh build ở trên, rồi khởi

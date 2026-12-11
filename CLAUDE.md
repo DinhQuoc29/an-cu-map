@@ -188,7 +188,7 @@ osm2pgsql -d $DB_NAME -U $DB_USER -H $DB_HOST --output=flex \
 
 ```
 DB_HOST= DB_PORT=5432 DB_NAME= DB_USER= DB_PASSWORD=
-VALHALLA_URL=http://localhost:8002
+VALHALLA_URL=http://127.0.0.1:8002
 OPENAQ_API_KEY=
 OPEN_METEO_BASE_URL=https://air-quality-api.open-meteo.com
 ```

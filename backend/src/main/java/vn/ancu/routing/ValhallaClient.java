@@ -1,7 +1,6 @@
 package vn.ancu.routing;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,6 +73,7 @@ public class ValhallaClient {
                 ),
                 "costing", mode,
                 "units", "km",
+                "shape_format", "polyline6",
                 "directions_options", Map.of("language", "vi-VN")
         );
 
@@ -84,10 +84,11 @@ public class ValhallaClient {
                 .bodyToMono(ValhallaResponse.class)
                 .timeout(Duration.ofSeconds(timeoutSeconds))
                 .map(resp -> {
-                    var leg = resp.trip().legs().get(0).summary();
+                    var leg = resp.trip().legs().get(0);
                     return new RouteResultDto(mode,
-                            (int) Math.round(leg.time()),
-                            (int) Math.round(leg.length() * 1000));
+                            (int) Math.round(leg.summary().time()),
+                            (int) Math.round(leg.summary().length() * 1000),
+                            true, leg.shape());
                 })
                 .onErrorResume(ex -> {
                     log.warn("Valhalla route error (mode={}): {}", mode, ex.getMessage());
@@ -104,7 +105,7 @@ public class ValhallaClient {
     record Trip(List<Leg> legs) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Leg(Summary summary) {}
+    record Leg(Summary summary, String shape) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Summary(

@@ -37,7 +37,9 @@ spring:
 
 # Valhalla routing engine
 valhalla:
-  url: ${VALHALLA_URL:http://localhost:8002}
+  # Compose sets this to http://valhalla:8002. Native Windows runs should use
+  # IPv4 because docker-compose publishes the host port on 127.0.0.1 only.
+  url: ${VALHALLA_URL:http://127.0.0.1:8002}
   timeout-seconds: 10
   retry-max-attempts: 2
 

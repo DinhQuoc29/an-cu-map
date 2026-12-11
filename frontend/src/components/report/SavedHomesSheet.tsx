@@ -20,6 +20,11 @@ interface Props {
 
 const labels = vi.homes
 const fieldClass = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900'
+const statusClass: Record<HomeStatus, string> = {
+  considering: 'bg-amber-50 text-amber-800 ring-amber-200',
+  visited: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  excluded: 'bg-slate-100 text-slate-600 ring-slate-200',
+}
 
 function readText(form: FormData, name: string) {
   const value = form.get(name)
@@ -118,26 +123,43 @@ export default function SavedHomesSheet({
             {comparison.length >= 3 && <p className="text-xs text-slate-600">{labels.compareLimit}</p>}
             {homes.map(home => {
               const inComparison = comparison.some(location => location.id === home.id)
+              const coords = vi.report.coords(home.lat, home.lng)
               return (
-                <article key={home.id} className="report-card space-y-2 text-sm text-slate-700">
-                  <div className="flex flex-wrap items-start justify-between gap-1">
-                    <h3 className="min-w-0 break-words font-semibold text-slate-900">{home.label}</h3>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{labels.statuses[home.status]}</span>
+                <article key={home.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <div className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="break-words text-sm font-semibold leading-5 text-slate-900">{home.label}</h3>
+                        {home.label !== coords && <p className="mt-1 font-mono text-xs text-slate-500">{coords}</p>}
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${statusClass[home.status]}`}>
+                        {labels.statuses[home.status]}
+                      </span>
+                    </div>
+
+                    {(home.price || home.notes) && (
+                      <div className="space-y-1.5 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
+                        {home.price && <p className="break-words"><span className="font-semibold text-slate-700">{labels.price}:</span> {home.price}</p>}
+                        {home.notes && <p className="whitespace-pre-wrap break-words"><span className="font-semibold text-slate-700">{labels.notes}:</span> {home.notes}</p>}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className="panel-action panel-action--primary" onClick={() => onView(home)}>{labels.report}</button>
+                      <button type="button" className="panel-action" onClick={() => {
+                        setEditing(home)
+                        setExpanded(true)
+                        focusTargetRef.current?.focus()
+                      }}>{labels.edit}</button>
+                      <button type="button" className="panel-action border-rose-200 text-rose-700 hover:bg-rose-50" aria-label={`${labels.remove} ${home.label}`}
+                        onClick={() => onDelete(home.id)}>{labels.remove}</button>
+                    </div>
                   </div>
-                  {home.price && <p className="break-words font-medium">{home.price}</p>}
-                  {home.notes && <p className="whitespace-pre-wrap break-words">{home.notes}</p>}
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="panel-action" onClick={() => onView(home)}>{labels.report}</button>
-                    <button type="button" className="panel-action" onClick={() => {
-                      setEditing(home)
-                      setExpanded(true)
-                      focusTargetRef.current?.focus()
-                    }}>{labels.edit}</button>
-                    <button type="button" className="panel-action" aria-label={`${labels.remove} ${home.label}`}
-                      onClick={() => onDelete(home.id)}>{labels.remove}</button>
-                  </div>
-                  <label className="flex min-h-9 items-center gap-2 text-xs font-medium">
-                    <input type="checkbox" checked={inComparison} disabled={!inComparison && comparison.length >= 3}
+
+                  <label className={`flex min-h-11 cursor-pointer items-center gap-2.5 border-t px-4 text-xs font-medium transition-colors ${
+                    inComparison ? 'border-primary-100 bg-primary-50/70 text-primary-800' : 'border-slate-100 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
+                  }`}>
+                    <input type="checkbox" className="h-4 w-4 accent-primary-600" checked={inComparison} disabled={!inComparison && comparison.length >= 3}
                       onChange={() => onToggleCompare(home)} />
                     {labels.compareLabel}
                   </label>

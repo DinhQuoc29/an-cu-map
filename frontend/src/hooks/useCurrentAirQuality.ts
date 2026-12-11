@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query'
 import type { CurrentAirQuality, DataField } from '@/api/types'
 import type { LatLng } from '@/lib/geo'
 
@@ -15,8 +15,8 @@ async function fetchCurrentAirQuality({ lat, lng }: LatLng, signal: AbortSignal)
   return { aqi: data.value === undefined ? null : data, pm10: data.pm10 ?? null }
 }
 
-export function useCurrentAirQuality(location: LatLng | null) {
-  return useQuery({
+export function currentAirQualityOptions(location: LatLng | null) {
+  return queryOptions({
     queryKey: ['current-air-quality', location?.lat, location?.lng],
     queryFn: location ? ({ signal }) => fetchCurrentAirQuality(location, signal) : skipToken,
     staleTime: 5 * 60_000,
@@ -24,4 +24,8 @@ export function useCurrentAirQuality(location: LatLng | null) {
     refetchOnWindowFocus: true,
     retry: false,
   })
+}
+
+export function useCurrentAirQuality(location: LatLng | null) {
+  return useQuery(currentAirQualityOptions(location))
 }
