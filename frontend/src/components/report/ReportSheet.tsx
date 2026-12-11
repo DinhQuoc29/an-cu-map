@@ -1,20 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import { formatDuration, isInsideHanoi, type LatLng } from '@/lib/geo'
-import type { CommuteDestination, FloodRiskResponse, TravelMode } from '@/api/types'
+import type { CommuteDestination, TravelMode } from '@/api/types'
 import { vi } from '@/lib/i18n'
 import useSheetFocus from '@/hooks/useSheetFocus'
 import SheetHandle from '@/components/common/SheetHandle'
 import TravelModeIcon from '@/components/common/TravelModeIcon'
 import { toReportParams, useReport } from '@/hooks/useReport'
-import { useFloodAssessment } from '@/hooks/useFloodAssessment'
 import { useCurrentAirQuality } from '@/hooks/useCurrentAirQuality'
 import { useCurrentTemperature } from '@/hooks/useCurrentTemperature'
-import FloodCard from './FloodCard'
 import AirQualityCard from './AirQualityCard'
 import CommuteCard from './CommuteCard'
 import AmenityCard from './AmenityCard'
 import CardErrorBoundary from '@/components/common/CardErrorBoundary'
-import CommunityFloodCard from './CommunityFloodCard'
 
 interface Props {
   location: LatLng | null
@@ -34,15 +31,7 @@ interface Props {
   isHomeSaved?: boolean
 }
 
-type SectionKey = 'flood' | 'amenities' | 'commute' | 'air'
-
-function floodSummaryText(floodData: FloodRiskResponse | null): string {
-  if (!floodData) return '…'
-  if (floodData.nearbyPointsCount > 0) {
-    return `${floodData.nearbyPointsCount} điểm`
-  }
-  return 'Xem chi tiết'
-}
+type SectionKey = 'amenities' | 'commute' | 'air'
 
 export default function ReportSheet({
   location,
@@ -61,18 +50,16 @@ export default function ReportSheet({
   onSaveHome,
   isHomeSaved,
 }: Props) {
-  const { data, isError, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
-  const flood = useFloodAssessment(isOpen ? location : null)
+  const { data, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
   const currentQuery = useCurrentAirQuality(isOpen ? location : null)
   const current = currentQuery.isError ? null : currentQuery.data
   const temperatureQuery = useCurrentTemperature(isOpen ? location : null)
   const { dialogRef, focusTargetRef } = useSheetFocus<HTMLButtonElement>(isOpen && !!location, false)
   const [expanded, setExpanded] = useState(false)
-  const [section, setSection] = useState<SectionKey>('flood')
+  const [section, setSection] = useState<SectionKey>('amenities')
   const [copied, setCopied] = useState(false)
 
   if (!isOpen || !location) return null
-  const floodData = flood.data ?? data?.floodRisk ?? null
   const retry = () => { void refetch() }
   const coordsText = vi.report.coords(location.lat, location.lng)
 
@@ -86,11 +73,6 @@ export default function ReportSheet({
   }
 
   const tabs: { key: SectionKey; label: ReactNode; summary: string }[] = [
-    {
-      key: 'flood',
-      label: vi.report.sections.flood,
-      summary: floodSummaryText(floodData),
-    },
     {
       key: 'amenities',
       label: vi.report.sections.amenities,
@@ -197,21 +179,6 @@ export default function ReportSheet({
       </div>
 
       <div id="report-sheet-content" className="panel-body" key={section}>
-        {section === 'flood' && (
-          <>
-            <CardErrorBoundary label={vi.flood.title}>
-              <FloodCard
-                data={floodData}
-                isLoading={!floodData && (isFetching || flood.isFetching)}
-                isError={!floodData && (flood.isError || (isError && !data))}
-                onRetry={() => { void flood.refetch(); retry() }}
-              />
-            </CardErrorBoundary>
-            <CardErrorBoundary label={vi.communityFlood.title}>
-              <CommunityFloodCard key={`${location.lat},${location.lng}`} location={location} />
-            </CardErrorBoundary>
-          </>
-        )}
         {section === 'amenities' && (
           <CardErrorBoundary label={vi.amenity.title}>
             <AmenityCard data={data?.amenities ?? null} isLoading={isFetching && !data?.amenities} onRetry={retry} />

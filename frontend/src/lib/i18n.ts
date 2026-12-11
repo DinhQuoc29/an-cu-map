@@ -24,7 +24,7 @@ export const vi = {
   },
   report: {
     sectionsLabel: 'Nội dung báo cáo',
-    sections: { flood: '🌊 Ngập', amenities: '📍 Tiện ích', commute: 'Di chuyển', air: '🍃 Không khí' },
+    sections: { amenities: '📍 Tiện ích', commute: 'Di chuyển', air: '🍃 Không khí' },
     title: 'Báo cáo vị trí',
     overviewLabel: 'Tóm tắt nhanh 4 chỉ số',
     copyCoords: 'Sao chép tọa độ',

@@ -48,8 +48,8 @@ body,
   .panel-action { @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50; }
   .panel-action--primary { @apply border-primary-600 bg-primary-600 text-white hover:bg-primary-700 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400; }
   .panel-close { @apply flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-slate-100 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900; }
-  .report-tabs { @apply mx-3 mb-2.5 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1; }
-  .report-tab { @apply min-h-9 flex-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:text-slate-900; }
+  .report-tabs { @apply mx-3 mb-2.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1; }
+  .report-tab { @apply min-h-11 min-w-0 rounded-lg px-1.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:text-slate-900; }
   .report-tab--active { @apply bg-white font-semibold text-primary-700 shadow-sm; }
   .map-search { @apply absolute left-3 right-14 top-3 z-20 flex; }
   .map-search > div { max-width: 420px; }
