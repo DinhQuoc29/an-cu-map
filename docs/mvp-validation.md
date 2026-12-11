@@ -34,13 +34,18 @@ Geocoder và Open-Meteo được kiểm tra bằng yêu cầu thực tế riêng
 | Geocoder lỗi | Thông báo lỗi có nút thử lại, danh sách vẫn dùng được bằng bàn phím |
 | Dịch vụ được phục hồi, nhấn thử lại | Tính lại ngay, không phải đợi cache frontend hết hạn |
 | Báo cáo cộng đồng qua reverse proxy | Đặt `TRUSTED_PROXY_CIDRS` theo peer IP/CIDR của ingress; chỉ vượt 5 báo cáo hoặc 20 xác nhận/giờ từ cùng IP mới nhận HTTP 429 |
-| Kiểm tra ngập ở nơi chưa có dữ liệu | Chưa đủ dữ liệu, không hiển thị mức nguy cơ thấp |
+| Kiểm tra ngập ở nơi chưa có dữ liệu | Hiển thị thông báo chưa có ghi nhận đã kiểm tra trong phạm vi |
 | API báo cáo hoặc dịch vụ dữ liệu lỗi | Thẻ báo chưa tải được dữ liệu, có nút thử lại; không hiển thị như kết quả “không có dữ liệu” hợp lệ |
 | Kiểm tra gần giao Tạ Hiện – Lương Ngọc Quyến | Ghi nhận ngày 2024-08-13, nguồn cụ thể, vị trí ước lượng |
-| Kiểm tra không khí | Trung bình 365 ngày, thời gian bao phủ, nguồn CAMS Global khoảng 45 km |
+| Kiểm tra không khí | US AQI có mức phân loại. PM10 có đơn vị µg/m³. Mỗi số có chú thích ngắn, cùng mốc dữ liệu GMT+7 và liên kết nguồn. PM2.5 có kỳ 365 ngày và độ phủ |
+| Một yêu cầu không khí bị lỗi | Phần lỗi có nút thử lại. Phần còn dữ liệu vẫn hiển thị |
 | Mạng ngoài bị lỗi | Thẻ tương ứng báo thiếu dữ liệu, các thẻ khác vẫn hoạt động |
 | Màn hình điện thoại 390 × 844 | Ô địa chỉ và báo cáo không tràn chiều ngang |
 | Mở báo cáo rồi thu/cuộn thanh trình duyệt trên điện thoại | Bản đồ theo vùng nhìn hiện tại; toàn bộ nội dung sheet vẫn cuộn tới được |
+| Lưu một nhà, tải lại trang rồi mở Nhà đã lưu | Vị trí, tên, giá, ghi chú và trạng thái vẫn hiển thị |
+| Sửa nhà đã lưu, mở vị trí rồi chọn hai hoặc ba nhà để so sánh | Báo cáo mở đúng vị trí, bảng so sánh dùng chung điểm đến và phương tiện |
+| Xóa nhà đã lưu rồi tải lại trang | Nhà đã xóa không xuất hiện |
+| Mở mục Ngập | Hiển thị ghi nhận lịch sử, cộng đồng và cảnh báo còn hiệu lực. Các vị trí thiếu ghi nhận có thông báo riêng |
 
 ## Nghiệm thu với người dùng
 
@@ -53,8 +58,9 @@ Thực hiện trên điện thoại thật và desktop với ít nhất một ng
 5. Xem vùng di chuyển, đổi phương tiện và tắt lớp vùng.
 6. Gửi báo cáo ngập, xác nhận báo cáo khác và hiểu trạng thái chờ xác nhận/hết hạn.
 7. Dùng bàn phím để mở, đi trong và đóng sheet; trên điện thoại thu gọn/mở rộng sheet bằng nút và thao tác vuốt.
+8. Lưu một nhà, tải lại trang, sửa thông tin, chọn nhà để so sánh rồi xóa.
 
-Ghi lại phản hồi trước khi sửa, sau đó lặp lại luồng bị vướng. Các vị trí đã chọn và danh sách so sánh chỉ tồn tại trong bộ nhớ của trang đang mở; tải lại hoặc đóng trang sẽ xóa chúng. Không lưu tọa độ chính xác vào bộ nhớ trình duyệt lâu dài.
+Ghi lại phản hồi trước khi sửa, sau đó lặp lại luồng bị vướng. Bảng so sánh đặt lại khi tải trang. Vị trí được người dùng chủ động lưu trong Nhà đã lưu vẫn còn trên trình duyệt và có thể xóa từ danh sách.
 
 ## Kiểm tra tự động
 

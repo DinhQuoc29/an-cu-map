@@ -7,6 +7,8 @@ import SheetHandle from '@/components/common/SheetHandle'
 import TravelModeIcon from '@/components/common/TravelModeIcon'
 import { toReportParams, useReport } from '@/hooks/useReport'
 import { useFloodAssessment } from '@/hooks/useFloodAssessment'
+import { useCurrentAirQuality } from '@/hooks/useCurrentAirQuality'
+import { useCurrentTemperature } from '@/hooks/useCurrentTemperature'
 import FloodCard from './FloodCard'
 import AirQualityCard from './AirQualityCard'
 import CommuteCard from './CommuteCard'
@@ -28,17 +30,14 @@ interface Props {
   onOpenCompare?: () => void
   savedCount?: number
   comparisonState: 'available' | 'saved' | 'full'
+  onSaveHome?: () => void
+  isHomeSaved?: boolean
 }
 
 type SectionKey = 'flood' | 'amenities' | 'commute' | 'air'
 
 function floodSummaryText(floodData: FloodRiskResponse | null): string {
   if (!floodData) return '…'
-  const rain = floodData.model?.rain
-  const rainFresh = !!rain && Date.parse(rain.validUntil) > Date.now()
-  if (rainFresh && floodData.model?.signalIndex != null) {
-    return `${floodData.model.signalIndex}/100`
-  }
   if (floodData.nearbyPointsCount > 0) {
     return `${floodData.nearbyPointsCount} điểm`
   }
@@ -59,9 +58,14 @@ export default function ReportSheet({
   onOpenCompare,
   savedCount = 0,
   comparisonState,
+  onSaveHome,
+  isHomeSaved,
 }: Props) {
   const { data, isError, isFetching, refetch } = useReport(isOpen && location ? toReportParams(location, destination, mode) : null)
   const flood = useFloodAssessment(isOpen ? location : null)
+  const currentQuery = useCurrentAirQuality(isOpen ? location : null)
+  const current = currentQuery.isError ? null : currentQuery.data
+  const temperatureQuery = useCurrentTemperature(isOpen ? location : null)
   const { dialogRef, focusTargetRef } = useSheetFocus<HTMLButtonElement>(isOpen && !!location, false)
   const [expanded, setExpanded] = useState(false)
   const [section, setSection] = useState<SectionKey>('flood')
@@ -115,7 +119,9 @@ export default function ReportSheet({
     {
       key: 'air',
       label: vi.report.sections.air,
-      summary: data?.airQuality ? `${data.airQuality.pm25.value.toFixed(1)} µg/m³` : '…',
+      summary: current?.aqi
+        ? `${current.aqi.value} ${vi.airQuality.currentScale}`
+        : data?.airQuality ? `${data.airQuality.pm25.value.toFixed(1)} µg/m³` : '…',
     },
   ]
 
@@ -156,6 +162,11 @@ export default function ReportSheet({
               >
                 {copied ? vi.report.copiedCoords : vi.report.copyCoords}
               </button>
+              {onSaveHome && isInsideHanoi(location) && (
+                <button type="button" onClick={onSaveHome} className="rounded-md bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700">
+                  {isHomeSaved ? vi.homes.edit : vi.homes.saveLocation}
+                </button>
+              )}
             </div>
           </div>
           <button ref={focusTargetRef} type="button" onClick={onClose} className="panel-close" aria-label={vi.report.close}>
@@ -222,7 +233,12 @@ export default function ReportSheet({
         )}
         {section === 'air' && (
           <CardErrorBoundary label={vi.airQuality.title}>
-            <AirQualityCard data={data?.airQuality ?? null} isLoading={isFetching && !data?.airQuality} onRetry={retry} />
+            <AirQualityCard data={data?.airQuality ?? null} isLoading={isFetching && !data?.airQuality} onRetry={retry}
+              current={current ?? null} isCurrentLoading={currentQuery.isFetching && !current}
+              onCurrentRetry={() => { void currentQuery.refetch() }}
+              temperature={temperatureQuery.isError ? null : temperatureQuery.data ?? null}
+              isTemperatureLoading={temperatureQuery.isFetching && !temperatureQuery.data}
+              onTemperatureRetry={() => { void temperatureQuery.refetch() }} />
           </CardErrorBoundary>
         )}
       </div>

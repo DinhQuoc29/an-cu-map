@@ -43,12 +43,9 @@ class FloodModelTest {
         var rain = new Rain(70, 32, 16, WINDOW, WINDOW, WINDOW.plusSeconds(5_400));
         var result = FloodModelService.evaluate(terrain, rain, 1, new FloodModelStore.CommunitySignal(0, null));
 
-        assertThat(result.signalIndex()).isEqualTo(62);
-        assertThat(result.level()).isEqualTo(Level.ELEVATED);
         assertThat(result.alerts()).containsExactly(new Alert(AlertType.FLOOD_WATCH, "MODELED", rain.validUntil(), null));
 
         var rainOnly = FloodModelService.evaluate(null, rain, 1, new FloodModelStore.CommunitySignal(0, null));
-        assertThat(rainOnly.signalIndex()).isNull();
         assertThat(rainOnly.alerts()).containsExactly(new Alert(AlertType.RAIN_SIGNAL, "MODELED", rain.validUntil(), null));
     }
 
@@ -58,7 +55,6 @@ class FloodModelTest {
         var result = FloodModelService.evaluate(null, null, 0, new FloodModelStore.CommunitySignal(2, expires));
 
         assertThat(result.availability()).isEqualTo(Availability.INPUTS_UNAVAILABLE);
-        assertThat(result.signalIndex()).isNull();
         assertThat(result.alerts()).containsExactly(new Alert(AlertType.COMMUNITY_VERIFIED, "VERIFIED", expires, 2));
     }
 

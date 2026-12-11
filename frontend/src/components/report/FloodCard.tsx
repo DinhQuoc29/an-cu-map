@@ -27,11 +27,7 @@ export default function FloodCard({ data, isLoading, isError = false, onRetry }:
         <ErrorState message={vi.flood.unavailable} onRetry={onRetry} />
       ) : (
         <>
-          {data?.model ? (
-            <FloodModelPanel model={data.model} />
-          ) : (
-            <p className="mb-3 rounded-xl bg-slate-50 p-3 text-sm font-medium text-slate-700">{vi.flood.insufficient}</p>
-          )}
+          {data?.model && <FloodModelPanel model={data.model} />}
 
           {data && data.evidence.length > 0 ? (
             <div className="mt-3 border-t border-slate-100 pt-3">

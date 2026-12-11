@@ -109,12 +109,12 @@ class AnCuApplicationTests {
         assertThat(available.evidence()).hasSize(2);
         assertThat(available.model().historicalEventDays()).isEqualTo(1);
         assertThat(available.model().availability()).isEqualTo(Availability.AVAILABLE);
-        assertThat(available.model().signalIndex()).isEqualTo(22);
+        assertThat(available.model().rain().forecast6hMm()).isEqualTo(10);
 
         jdbc.update("UPDATE flood_rain_grid SET fetched_at = CURRENT_TIMESTAMP - interval '91 minutes'");
         var stale = floodService.calcRisk(21.03, 105.85).model();
         assertThat(stale.availability()).isEqualTo(Availability.RAIN_UNAVAILABLE);
-        assertThat(stale.signalIndex()).isNull();
+        assertThat(stale.rain()).isNull();
         assertThat(stale.alerts()).isEmpty();
     }
 

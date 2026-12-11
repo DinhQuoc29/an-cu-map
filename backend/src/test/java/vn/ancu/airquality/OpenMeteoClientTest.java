@@ -1,7 +1,16 @@
 package vn.ancu.airquality;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
+import vn.ancu.common.SourceType;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -12,6 +21,65 @@ class OpenMeteoClientTest {
     private final OpenMeteoClient client = new OpenMeteoClient(WebClient.builder(), "http://localhost:9999", 1);
     private final LocalDate start = LocalDate.of(2024, 1, 1);
     private final LocalDate end = start.plusDays(364);
+
+    @Test
+    void currentAirQualityUsesUpstreamValuesAndModelTimestamp() {
+        var result = currentClient("""
+                {"current":{"time":1796950800,"interval":3600,"us_aqi":77,"pm10":30.5}}
+                """).fetchCurrentAirQuality(21.03, 105.85).block();
+        assertThat(result).isNotNull();
+        assertThat(result.aqi().value()).isEqualTo(77L);
+        assertThat(result.aqi().sourceType()).isEqualTo(SourceType.MODELED);
+        assertThat(result.aqi().updatedAt()).isEqualTo(Instant.parse("2026-12-11T01:00:00Z"));
+        assertThat(result.pm10().value()).isEqualTo(30.5);
+        assertThat(result.pm10().unit()).isEqualTo("µg/m³");
+        assertThat(result.pm10().updatedAt()).isEqualTo(result.aqi().updatedAt());
+
+        var json = new ObjectMapper().findAndRegisterModules().valueToTree(result);
+        assertThat(json.path("value").asLong()).isEqualTo(77L);
+        assertThat(json.path("pm10").path("value").asDouble()).isEqualTo(30.5);
+    }
+
+    @Test
+    void currentAirQualityKeepsEitherAvailableReading() {
+        var pm10Only = currentClient("""
+                {"current":{"time":1796950800,"us_aqi":null,"pm10":0}}
+                """).fetchCurrentAirQuality(21.03, 105.85).block();
+        assertThat(pm10Only).isNotNull();
+        assertThat(pm10Only.aqi()).isNull();
+        assertThat(pm10Only.pm10().value()).isZero();
+        var json = new ObjectMapper().findAndRegisterModules().valueToTree(pm10Only);
+        assertThat(json.has("value")).isFalse();
+
+        var aqiOnly = currentClient("""
+                {"current":{"time":1796950800,"us_aqi":77,"pm10":-1}}
+                """).fetchCurrentAirQuality(21.03, 105.85).block();
+        assertThat(aqiOnly).isNotNull();
+        assertThat(aqiOnly.aqi().value()).isEqualTo(77L);
+        assertThat(aqiOnly.pm10()).isNull();
+    }
+
+    @Test
+    void missingCurrentAirQualityReturnsNoContent() {
+        var controller = new AirQualityController(currentClient("""
+                {"current":{"time":1796950800,"us_aqi":null}}
+                """));
+        var response = controller.getCurrentAirQuality(21.03, 105.85).block();
+        assertThat(response).isNotNull();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getBody()).isNull();
+    }
+
+    private OpenMeteoClient currentClient(String json) {
+        var builder = WebClient.builder().exchangeFunction(request -> {
+            assertThat(request.url().getPath()).isEqualTo("/v1/air-quality");
+            assertThat(request.url().getQuery()).contains(
+                    "latitude=21.03", "longitude=105.85", "current=us_aqi,pm10", "domains=cams_global", "timeformat=unixtime");
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE).body(json).build());
+        });
+        return new OpenMeteoClient(builder, "http://example.test", 1);
+    }
 
     @Test
     void annualMeanIncludesPeriodAndCoverage() {

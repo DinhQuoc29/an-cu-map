@@ -10,8 +10,8 @@ Web bản đồ giúp **người thuê nhà / người mua nhà tại Hà Nội*
 
 Người dùng bấm vào một điểm trên bản đồ (hoặc tìm theo tên khu vực/địa chỉ) và nhận **báo cáo vị trí** gồm:
 
-1. **Nguy cơ ngập** (ước tính, có độ tin cậy)
-2. **Chất lượng không khí** (trung bình dài hạn + nguồn dữ liệu)
+1. **Thông tin ngập** (lịch sử, báo cáo cộng đồng và cảnh báo mưa)
+2. **Chất lượng không khí** (US AQI và PM10 hiện tại, PM2.5 trung bình 365 ngày)
 3. **Thời gian di chuyển** từ vị trí đó đến nơi làm/học do người dùng chọn (xe máy, ô tô, xe đạp, đi bộ)
 4. **Khoảng cách đến tiện ích**: bệnh viện, trường học, chợ, siêu thị
 
@@ -23,7 +23,7 @@ Phạm vi MVP: **chỉ Hà Nội**. Không mở rộng sang tỉnh khác trướ
 - **Phân biệt rõ loại dữ liệu** trên UI và API: `OBSERVED` (đo thực tế), `MODELED` (mô hình), `HISTORICAL` (báo chí/lịch sử), `USER_REPORTED` (người dùng báo, chưa xác nhận), `VERIFIED`.
 - **Thời gian di chuyển từ Valhalla là thời gian lý tưởng, chưa tính kẹt xe.** Luôn ghi chú điều này trong response và UI.
 - **Tuân thủ điều khoản dữ liệu.** Không cache/lưu dữ liệu từ Google, Goong, IQAir... nếu điều khoản cấm. Luôn ghi attribution: `© OpenStreetMap contributors`.
-- **Quyền riêng tư.** Không lưu vị trí chính xác của người dùng lâu dài. Tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Không log tọa độ gắn với IP/định danh.
+- **Quyền riêng tư.** Chỉ lưu tọa độ nhà trên trình duyệt theo thao tác chủ động của người dùng. Cho phép xóa từng nhà khỏi danh sách. Tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Không log tọa độ gắn với IP/định danh.
 - **Không scrape Facebook/Zalo** hay nguồn cấm scraping trong điều khoản.
 - Không hard-code API key, mật khẩu. Dùng biến môi trường.
 
@@ -47,8 +47,8 @@ Phạm vi MVP: **chỉ Hà Nội**. Không mở rộng sang tỉnh khác trướ
 |---|---|---|
 | Tiện ích | OSM (Geofabrik `vietnam-latest.osm.pbf`, cắt Hà Nội) qua `osm2pgsql` | Thiếu chợ dân sinh/phòng khám nhỏ; cho phép người dùng đề xuất bổ sung |
 | Đường đi, thời gian | Valhalla trên OSM Hà Nội | Không tính kẹt xe |
-| Không khí (nền) | Open-Meteo Air Quality API (mô hình CAMS, ~10 km) | `MODELED` |
-| Không khí (đo) | OpenAQ (cần API key) | `OBSERVED`, trạm thưa; luôn trả khoảng cách tới trạm gần nhất |
+| Không khí | Open-Meteo Air Quality API (CAMS Global, ~45 km) | `MODELED` cho US AQI và PM10 hiện tại, PM2.5 trung bình năm |
+| Không khí (quan trắc dự kiến) | OpenAQ (cần API key, chưa tích hợp) | `OBSERVED` |
 | Địa hình | Copernicus DEM 30 m | Tính độ cao tương đối, vùng trũng |
 | Ngập lịch sử | Tổng hợp từ báo chí + cơ quan thoát nước, nhập thủ công/CSV, geocode | `HISTORICAL`, **bắt buộc ghi nguồn + ngày** |
 | Ngập người dùng báo | Chính ứng dụng | `USER_REPORTED` → `VERIFIED` khi đủ xác nhận; tự hết hạn |
@@ -123,6 +123,7 @@ Mọi thay đổi schema **phải qua Flyway migration**, không sửa DB bằng
 - `GET /api/report?lat=&lng=&destLat=&destLng=&mode=motor_scooter` → báo cáo tổng hợp
 - `GET /api/amenities/nearby?lat=&lng=&limit=3`
 - `GET /api/air-quality?lat=&lng=`
+- `GET /api/air-quality/current?lat=&lng=` trả US AQI và trường `pm10` (µg/m³) từ mô hình. `updatedAt` là mốc dữ liệu Open-Meteo. HTTP 204 khi thiếu cả hai
 - `GET /api/flood/risk?lat=&lng=`
 - `POST /api/flood/reports` (kèm validate vị trí nằm trong Hà Nội, rate limit)
 - `GET /api/routing/route?...` và `/api/routing/isochrone?...`
@@ -212,7 +213,7 @@ OPEN_METEO_BASE_URL=https://air-quality-api.open-meteo.com
 - Điểm tiện ích tổng hợp (kèm số liệu gốc)
 
 **Giai đoạn 3**
-- Mô hình nguy cơ ngập từ DEM + mưa + lịch sử
+- Cảnh báo theo ngưỡng mưa, địa hình và lịch sử
 - Job cập nhật định kỳ, cảnh báo, API công khai
 
 ## 12. Những điều Claude KHÔNG được làm
@@ -261,7 +262,9 @@ OPEN_METEO_BASE_URL=https://air-quality-api.open-meteo.com
   bộ nhớ. Chỉ bật `FLOOD_TRUST_PROXY` khi nginx ghi đè `X-Real-IP`.
 - `/api/routing/isochrone?lat=&lng=&mode=` trả GeoJSON 15 và 30 phút của Valhalla.
   Màn hình so sánh giữ tối đa ba vị trí trong phiên mở trang và dùng cùng điểm
-  đến, cùng phương tiện cho tất cả.
+  đến, cùng phương tiện cho tất cả. Danh sách **Nhà đã lưu** lưu tọa độ, tên, giá,
+  ghi chú và trạng thái trên trình duyệt khi người dùng chọn lưu. Từ danh sách có thể
+  sửa, xóa, mở lại báo cáo và chọn tối đa ba nhà để so sánh.
 - Thống kê tiện ích lấy tất cả điểm OSM trong bán kính 2 km. Điểm tổng hợp là
   trung bình của năm nhóm có trọng số bằng nhau. Mỗi nhóm lấy khoảng cách đường
   chim bay gần nhất rồi tính `100 × max(0, 1 − khoảng cách / 2.000 m)`.
@@ -272,8 +275,7 @@ OPEN_METEO_BASE_URL=https://air-quality-api.open-meteo.com
 - Flyway V7 tạo hai bảng lưới. Script `data/scripts/import_flood_terrain.py --apply` nhập
   độ cao tương đối từ Copernicus GLO-30. Backend cập nhật lượng mưa Open-Meteo khoảng
   mỗi giờ theo 48 ô cố định, với thời hạn dữ liệu 90 phút.
-- `/api/v1/flood/assessment` trả lịch sử, nguồn đầu vào và chỉ số thử nghiệm khi đủ
-  dữ liệu. `/api/v1/flood/alerts` trả cảnh báo theo tọa độ. Cảnh báo mưa có nguồn
+- `/api/v1/flood/assessment` trả lịch sử, nguồn đầu vào và cảnh báo còn hiệu lực. `/api/v1/flood/alerts` trả cảnh báo theo tọa độ. Cảnh báo mưa có nguồn
   mô hình, cảnh báo ngập được xác nhận có nguồn cộng đồng và hết hạn theo báo cáo.
 - Báo cáo vị trí dùng API ngập riêng để cập nhật khi người dùng giữ báo cáo mở.
-  Xem [công thức, giới hạn và cách vận hành](docs/flood-model.md).
+  Xem [ngưỡng cảnh báo, giới hạn và cách vận hành](docs/flood-model.md).

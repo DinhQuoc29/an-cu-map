@@ -76,7 +76,7 @@ export default function CompareSheet({ locations, destination, mode, onDestinati
     {
       label: labels.flood,
       icon: '🌊',
-      numeric: report => report.floodRisk?.nearbyPointsCount,
+      numeric: () => null,
       display: report => (report.floodRisk ? `${report.floodRisk.nearbyPointsCount} điểm` : null),
       prefer: 'lower',
     },

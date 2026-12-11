@@ -70,6 +70,11 @@ export interface AmenityCategoryStats {
 
 // ─── Air Quality ─────────────────────────────────────────────────────────────
 
+export interface CurrentAirQuality {
+  aqi: DataField<number> | null
+  pm10: DataField<number> | null
+}
+
 export interface AirQualityResponse {
   pm25: DataField<number>
   nearestStationKm: number | null   // khoảng cách trạm đo gần nhất (km), null = mô hình
@@ -95,8 +100,6 @@ export interface FloodRiskResponse {
 export interface FloodModelAssessment {
   version: string
   availability: 'AVAILABLE' | 'TERRAIN_UNAVAILABLE' | 'RAIN_UNAVAILABLE' | 'INPUTS_UNAVAILABLE'
-  signalIndex: number | null
-  level: 'LOW_SIGNAL' | 'WATCH' | 'ELEVATED' | null
   terrain: { localMedianM: number; surroundingMedianM: number; relativeLowM: number; importedAt: string } | null
   rain: { past24hMm: number; forecast6hMm: number; forecastPeak1hMm: number; windowStart: string; fetchedAt: string; validUntil: string } | null
   historicalEventDays: number

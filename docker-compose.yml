@@ -80,6 +80,9 @@ services:
       FLOOD_WEATHER_BASE_URL: ${FLOOD_WEATHER_BASE_URL:-https://api.open-meteo.com}
       PHOTON_BASE_URL: ${PHOTON_BASE_URL:-https://photon.komoot.io}
       OPEN_METEO_BASE_URL: ${OPEN_METEO_BASE_URL:-https://air-quality-api.open-meteo.com}
+      OPEN_METEO_TIMEOUT_SECONDS: ${OPEN_METEO_TIMEOUT_SECONDS:-12}
+      WEATHER_BASE_URL: ${WEATHER_BASE_URL:-https://api.open-meteo.com}
+      WEATHER_TIMEOUT_SECONDS: ${WEATHER_TIMEOUT_SECONDS:-5}
       SPRING_PROFILES_ACTIVE: prod
     depends_on:
       db:

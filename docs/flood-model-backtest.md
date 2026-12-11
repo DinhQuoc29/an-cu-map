@@ -166,5 +166,4 @@ xác nhận được cách truy cập và phạm vi sử dụng.
 Kiểm tra ảnh PNG của số đo ngày 02/12/2026 không thấy metadata văn bản; trang có thông tin trạm,
 đường dẫn ảnh và nhịp làm mới nhưng không xác định thời điểm đo/khoảng tích lũy. Vì vậy, ảnh và
 các URL hiển thị không đủ làm đầu vào backtest có thể tái lập. Khi có feed với định nghĩa trường
-dữ liệu, mới chạy backtest theo giờ, kiểm tra độ phủ không gian và điều chỉnh ngưỡng. Giữ chỉ số
-thử nghiệm và riskScore null cho tới khi có đánh giá đủ cả điểm ngập và điểm đối chứng.
+dữ liệu, mới chạy backtest theo giờ, kiểm tra độ phủ không gian và điều chỉnh ngưỡng. Cảnh báo theo ngưỡng mưa vẫn ở phạm vi thử nghiệm. Đánh giá cần cả điểm ngập và điểm đối chứng.

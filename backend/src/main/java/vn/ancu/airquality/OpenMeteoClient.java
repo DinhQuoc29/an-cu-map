@@ -15,11 +15,12 @@ import vn.ancu.common.SourceType;
 import java.time.*;
 import java.util.*;
 
-/** Annual PM2.5 from CAMS Global, about 45 km spatial resolution over Hanoi. */
+/** Current US AQI and PM10, plus annual PM2.5, from CAMS Global. */
 @Service
 public class OpenMeteoClient {
     private static final Logger log = LoggerFactory.getLogger(OpenMeteoClient.class);
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final String SOURCE = "Open-Meteo / CAMS Global (~45 km)";
     private final WebClient webClient;
     private final int timeoutSeconds;
 
@@ -29,6 +30,38 @@ public class OpenMeteoClient {
         this.webClient = builder.baseUrl(baseUrl)
                 .codecs(config -> config.defaultCodecs().maxInMemorySize(2 * 1024 * 1024)).build();
         this.timeoutSeconds = timeoutSeconds;
+    }
+
+    @Cacheable(value = "currentAirQualityCache", unless = "#result == null")
+    public Mono<CurrentAirQualityDto> fetchCurrentAirQuality(double lat, double lng) {
+        return webClient.get().uri(uri -> uri.path("/v1/air-quality")
+                        .queryParam("latitude", lat).queryParam("longitude", lng)
+                        .queryParam("current", "us_aqi,pm10").queryParam("domains", "cams_global")
+                        .queryParam("timeformat", "unixtime").build())
+                .retrieve().bodyToMono(CurrentResponse.class)
+                .timeout(Duration.ofSeconds(Math.min(timeoutSeconds, 5)))
+                .flatMap(response -> {
+                    Current current = response.current();
+                    if (current == null || current.time() == null || current.time() <= 0) {
+                        return Mono.empty();
+                    }
+                    Instant time = Instant.ofEpochSecond(current.time());
+                    DataField<Long> aqi = validReading(current.usAqi())
+                            ? new DataField<>(Math.round(current.usAqi()), "US AQI", SourceType.MODELED, SOURCE, null, time)
+                            : null;
+                    DataField<Double> pm10 = validReading(current.pm10())
+                            ? new DataField<>(current.pm10(), "µg/m³", SourceType.MODELED, SOURCE, null, time)
+                            : null;
+                    return aqi == null && pm10 == null ? Mono.empty() : Mono.just(new CurrentAirQualityDto(aqi, pm10));
+                })
+                .onErrorResume(ex -> {
+                    log.warn("Open-Meteo current air quality unavailable: {}", ex.getClass().getSimpleName());
+                    return Mono.empty();
+                });
+    }
+
+    private static boolean validReading(Double value) {
+        return value != null && Double.isFinite(value) && value >= 0;
     }
 
     @Cacheable(value = "airQualityCache", key = "T(java.lang.String).format(T(java.util.Locale).ROOT, '%.1f:%.1f', #lat, #lng)")
@@ -60,7 +93,7 @@ public class OpenMeteoClient {
         double sum = 0;
         for (int i = 0; i < Math.min(times.size(), values.size()); i++) {
             Double value = values.get(i);
-            if (value == null || !Double.isFinite(value) || value < 0 || times.get(i) == null) continue;
+            if (!validReading(value) || times.get(i) == null) continue;
             LocalDateTime time = LocalDateTime.parse(times.get(i));
             if (time.getMinute() != 0 || time.toLocalDate().isBefore(start)
                     || time.toLocalDate().isAfter(end) || !seen.add(time)) continue;
@@ -70,7 +103,7 @@ public class OpenMeteoClient {
         if (seen.size() < Math.ceil(expected * 0.9)) return Mono.empty();
         double average = Math.round(sum / seen.size() * 10) / 10.0;
         var field = new DataField<>(average, "µg/m³", SourceType.MODELED,
-                "Open-Meteo / CAMS Global (~45 km)", null, Instant.now());
+                SOURCE, null, Instant.now());
         return Mono.just(new AirQualityResponseDto(field, null, start, end, seen.size(), expected));
     }
 
@@ -78,4 +111,8 @@ public class OpenMeteoClient {
     record OpenMeteoResponse(Hourly hourly) {}
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Hourly(List<String> time, @JsonProperty("pm2_5") List<Double> pm2_5) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record CurrentResponse(Current current) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Current(Long time, @JsonProperty("us_aqi") Double usAqi, Double pm10) {}
 }

@@ -2,30 +2,10 @@ import type { FloodModelAssessment } from '@/api/types'
 import { vi } from '@/lib/i18n'
 import SourceBadge from '@/components/common/SourceBadge'
 
-type FloodSignalLevel = NonNullable<FloodModelAssessment['level']>
-
 const labels = vi.floodModel
 const time = new Intl.DateTimeFormat('vi-VN', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh',
 })
-
-const LEVEL_STYLES: Record<FloodSignalLevel, { badge: string; bar: string; card: string }> = {
-  LOW_SIGNAL: {
-    badge: 'bg-emerald-100 text-emerald-800',
-    bar: 'bg-emerald-500',
-    card: 'border-emerald-200/80 bg-emerald-50/40',
-  },
-  WATCH: {
-    badge: 'bg-amber-100 text-amber-800',
-    bar: 'bg-amber-500',
-    card: 'border-amber-200/80 bg-amber-50/40',
-  },
-  ELEVATED: {
-    badge: 'bg-rose-100 text-rose-800',
-    bar: 'bg-rose-500',
-    card: 'border-rose-200/80 bg-rose-50/40',
-  },
-}
 
 function displayTime(timestamp: string) {
   return time.format(new Date(timestamp))
@@ -36,8 +16,6 @@ export default function FloodModelPanel({ model }: { model: FloodModelAssessment
   const rain = model.rain && Date.parse(model.rain.validUntil) > now ? model.rain : null
   const alerts = model.alerts.filter(alert => Date.parse(alert.validUntil) > now)
   const forecastEnd = rain ? new Date(Date.parse(rain.windowStart) + 6 * 60 * 60_000) : null
-  const levelStyle = model.level ? LEVEL_STYLES[model.level] : null
-  const scorePct = model.signalIndex !== null ? Math.min(100, Math.max(0, model.signalIndex)) : 0
 
   return (
     <div className="mb-3 space-y-2.5">
@@ -73,34 +51,8 @@ export default function FloodModelPanel({ model }: { model: FloodModelAssessment
         </ul>
       )}
 
-      <div className={`rounded-xl border p-3 text-sm text-slate-800 ${levelStyle ? levelStyle.card : 'border-slate-200 bg-slate-50'}`}>
-        {rain && model.signalIndex !== null && model.level !== null && levelStyle ? (
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-medium text-slate-500">{labels.title}</p>
-                <p className="text-lg font-bold text-slate-900">{model.signalIndex}/100</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${levelStyle.badge}`}>
-                  {labels.levels[model.level]}
-                </span>
-                <SourceBadge sourceType="MODELED" />
-              </div>
-            </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-inset ring-slate-200/70">
-              <div
-                className={`h-full rounded-full transition-all ${levelStyle.bar}`}
-                style={{ width: `${scorePct}%` }}
-              />
-            </div>
-          </div>
-        ) : (
-          <p className="font-medium text-slate-700">{labels.unavailable}</p>
-        )}
-
-        {/* Tóm tắt nhanh các yếu tố đầu vào */}
-        <div className="mt-3 grid grid-cols-3 gap-1.5">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">
+        <div className="grid grid-cols-3 gap-1.5">
           <div className="rounded-lg bg-white/90 p-2 ring-1 ring-slate-200/60">
             <p className="text-[11px] text-slate-500">{labels.rainSummary}</p>
             <p className="mt-0.5 text-xs font-semibold text-slate-800">

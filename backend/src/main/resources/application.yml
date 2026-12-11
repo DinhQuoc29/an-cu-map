@@ -44,7 +44,11 @@ valhalla:
 # Open-Meteo Air Quality (không cần key)
 open-meteo:
   base-url: ${OPEN_METEO_BASE_URL:https://air-quality-api.open-meteo.com}
-  timeout-seconds: 8
+  timeout-seconds: ${OPEN_METEO_TIMEOUT_SECONDS:12}
+
+weather:
+  base-url: ${WEATHER_BASE_URL:https://api.open-meteo.com}
+  timeout-seconds: ${WEATHER_TIMEOUT_SECONDS:5}
 
 # Photon supports search-as-you-type across OSM places and addresses.
 # Override the endpoint with PHOTON_BASE_URL to switch to another Photon instance.

@@ -1,9 +1,8 @@
-# Mô hình tín hiệu ngập Hà Nội
+# Thông tin ngập và cảnh báo mưa Hà Nội
 
-Chọn một điểm trên bản đồ hoặc chọn một gợi ý địa chỉ. Mục **Nguy cơ ngập** trong
-báo cáo vị trí hiển thị chỉ số thử nghiệm từ 0 đến 100, trạng thái nguồn và cảnh báo
-còn hiệu lực. Mở **Xem dữ liệu dùng để tính** để kiểm tra lượng mưa, độ trũng tương
-đối và số ngày có ghi nhận ngập đã duyệt.
+Mục **Thông tin ngập** hiển thị ghi nhận lịch sử, cảnh báo còn hiệu lực và báo cáo
+cộng đồng quanh vị trí đã chọn. Mở **Xem dữ liệu mưa, địa hình và lịch sử** để xem
+các đầu vào.
 
 ## Dữ liệu
 
@@ -17,22 +16,11 @@ Backend làm mới bảng `flood_rain_grid` khoảng mỗi giờ. Mỗi lần c�
 trong cùng giao dịch. Lần tải thất bại giữ bản gần nhất tối đa 90 phút từ lúc lấy.
 Khi trời mưa, lượng mưa mô hình có thể khác đáng kể giữa địa chỉ và ô dự báo.
 
-## Chỉ số và cảnh báo
-
-- **Mưa, tối đa 60 điểm.** Lấy tỷ lệ lớn nhất trong ba tỷ lệ tổng mưa 24 giờ / 100 mm,
-  tổng dự báo 6 giờ / 50 mm và dự báo giờ lớn nhất / 25 mm.
-- **Độ trũng, tối đa 25 điểm.** Chia độ trũng tương đối cho 5 m.
-- **Lịch sử, tối đa 15 điểm.** Chia số ngày có ghi nhận ngập cho 3.
-
-Mỗi tỷ lệ được giới hạn trong khoảng 0 đến 1 trước khi nhân với số điểm tối đa.
-Tổng được làm tròn. Dưới 35 là tín hiệu thấp, 35–59 là đáng lưu ý, từ 60 là tín
-hiệu cao. Các ngưỡng và trọng số chưa được hiệu chỉnh bằng dữ liệu các trận ngập.
-Chỉ số chỉ dùng để sàng lọc khu vực, chưa tính hệ thống thoát nước, mực nước sông
-hay độ sâu ngập thực tế. Khi thiếu độ cao hoặc mưa còn hiệu lực, chỉ số để trống.
+## Cảnh báo
 
 Cảnh báo mưa xuất hiện khi tổng 24 giờ đạt 60 mm, dự báo 6 giờ đạt 30 mm hoặc một
-giờ dự báo đạt 15 mm. Nếu có dữ liệu độ cao và khu vực trũng ít nhất 2 m hoặc có
-lịch sử đã duyệt, hệ thống hiển thị lưu ý khả năng ngập. Cảnh báo cộng đồng xuất
+giờ dự báo đạt 15 mm. Khi có dữ liệu độ cao, cảnh báo kèm lưu ý khả năng ngập nếu
+khu vực trũng ít nhất 2 m hoặc có ghi nhận lịch sử đã duyệt. Cảnh báo cộng đồng xuất
 hiện khi có báo cáo đã xác nhận trong 500 m và còn thời hạn.
 
 ## Chạy với cơ sở dữ liệu mới
@@ -60,8 +48,9 @@ GET /api/v1/flood/alerts?lat=21.0347&lng=105.8522
 ```
 
 Hai API trả HTTP 400 khi tọa độ ngoài phạm vi bản đồ Hà Nội. Kết quả đánh giá
-có `evidence` và `model`, gồm phiên bản, trạng thái, đầu vào, `signalIndex` và
-cảnh báo. Điểm `riskScore` của API cũ vẫn là `null`. API cảnh báo trả thời điểm
+có `evidence` và `model`, gồm phiên bản, trạng thái, đầu vào và cảnh báo.
+Trường tương thích `riskScore` vẫn trả `null`. Các trường `model.signalIndex` và
+`model.level` đã được gỡ. API cảnh báo trả thời điểm
 kiểm tra, phạm vi báo cáo cộng đồng, loại nguồn và thời hạn của từng cảnh báo.
 Giá trị `validUntil` dùng UTC. Phản hồi đặt `Cache-Control: no-store`.
 

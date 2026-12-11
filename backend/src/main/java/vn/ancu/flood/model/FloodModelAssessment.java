@@ -4,11 +4,10 @@ import java.time.Instant;
 import java.util.List;
 
 public record FloodModelAssessment(
-        String version, Availability availability, Integer signalIndex, Level level,
+        String version, Availability availability,
         Terrain terrain, Rain rain, long historicalEventDays, List<Alert> alerts
 ) {
     public enum Availability { AVAILABLE, TERRAIN_UNAVAILABLE, RAIN_UNAVAILABLE, INPUTS_UNAVAILABLE }
-    public enum Level { LOW_SIGNAL, WATCH, ELEVATED }
     public enum AlertType { RAIN_SIGNAL, FLOOD_WATCH, COMMUNITY_VERIFIED }
 
     public record Terrain(double localMedianM, double surroundingMedianM, double relativeLowM, Instant importedAt) {}

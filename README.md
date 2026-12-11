@@ -8,8 +8,8 @@ Web bản đồ giúp người thuê nhà / người mua nhà tại Hà Nội đ
 
 Bấm vào một điểm trên bản đồ và nhận **báo cáo vị trí** gồm:
 
-1. 🌊 **Thông tin ngập** (ghi nhận lịch sử và chỉ số thử nghiệm, chưa phải xác suất đã hiệu chỉnh)
-2. 💨 **Chất lượng không khí** (trung bình dài hạn + nguồn dữ liệu)
+1. 🌊 **Thông tin ngập** (ghi nhận lịch sử, báo cáo cộng đồng và cảnh báo mưa)
+2. 💨 **Chất lượng không khí** (US AQI và PM10 hiện tại, PM2.5 trung bình 365 ngày)
 3. 🛵 **Thời gian di chuyển** đến nơi làm/học (xe máy, ô tô, xe đạp, đi bộ)
 4. 🏥 **Khoảng cách đến tiện ích**: bệnh viện, trường học, chợ, siêu thị
 5. ⛽ **Cây xăng gần nhất**: tối đa ba điểm trong bán kính 2 km từ dữ liệu OSM.
@@ -38,8 +38,13 @@ trên bản đồ, chọn **Báo điểm ngập** và điền mức ngập bạn
 hai lượt xác nhận từ các trình duyệt khác sẽ hiện dấu sóng trên bản đồ và hết hạn
 sau 24 giờ kể từ lúc gửi. Dữ liệu quan trắc và ghi nhận ngập lịch sử vẫn có nguồn riêng.
 
-Mục **Nguy cơ ngập** có chỉ số thử nghiệm dựa trên độ trũng tương đối, lượng mưa mô hình
-và lịch sử đã duyệt. Xem [nguồn dữ liệu, cách nhập địa hình và API ngập](docs/flood-model.md).
+Mở **Nhà đã lưu** từ bản đồ để xem danh sách nhà đang cân nhắc. Trong báo cáo vị trí,
+chọn **Lưu vị trí** để nhập tên, giá thuê hoặc giá bán, ghi chú và trạng thái.
+Từ danh sách, bạn có thể mở lại báo cáo, sửa hoặc xóa từng nhà và chọn hai hoặc ba nhà
+để so sánh. Danh sách được lưu trên trình duyệt này, kể cả sau khi tải lại trang.
+
+Mục **Thông tin ngập** hiển thị ghi nhận lịch sử, báo cáo cộng đồng và cảnh báo theo ngưỡng mưa.
+Xem [nguồn dữ liệu và API ngập](docs/flood-model.md).
 
 ## Tech Stack
 
@@ -161,8 +166,13 @@ container không tự đổi mật khẩu đã lưu trong PostgreSQL.
 - Tìm kiếm địa chỉ/địa điểm: Photon, cấu hình `PHOTON_BASE_URL`.
 - Ngập: dữ liệu giả nằm tại `data/flood_history/demo/`, bị loại khỏi báo cáo thực.
   Bộ lịch sử có nguồn và cách nhập: [data/flood_history/README.md](data/flood_history/README.md).
-- Không khí: trung bình 365 ngày của CAMS Global (~45 km), ghi rõ kỳ dữ liệu và
-  độ phủ. Không gán nhãn AQI hiện tại cho giá trị trung bình năm.
+- Không khí: thẻ hiển thị US AQI và nồng độ PM10 (µg/m³) tại mốc dữ liệu
+  hiện tại theo giờ Việt Nam, cùng PM2.5 trung bình 365 ngày.
+  Nhiệt độ hiện tại được hiển thị cạnh PM2.5, lấy riêng từ Open-Meteo Forecast
+  qua `GET /api/weather/current?lat=&lng=`; thiếu nhiệt độ không ảnh hưởng PM2.5.
+  Nguồn là mô hình CAMS Global (~45 km). API `GET /api/air-quality/current?lat=&lng=`
+  trả các trường AQI ở cấp ngoài khi có và trường `pm10` kèm đơn vị và mốc dữ liệu.
+  API trả HTTP 204 khi thiếu cả AQI lẫn PM10.
 - Kiểm tra tự động và luồng sử dụng: [docs/mvp-validation.md](docs/mvp-validation.md).
 - Tiến độ và các giai đoạn tiếp theo: [docs/roadmap.md](docs/roadmap.md).
 - Chuẩn bị backup/khôi phục và vận hành pilot: [docs/pilot-runbook.md](docs/pilot-runbook.md).
@@ -175,13 +185,14 @@ container không tự đổi mật khẩu đã lưu trong PostgreSQL.
 
 - Bản đồ nền: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 - Tiện ích: OpenStreetMap (Geofabrik)
-- Chất lượng không khí: Open-Meteo (CAMS model), OpenAQ
+- Chất lượng không khí: Open-Meteo (mô hình CAMS Global)
+- Nhiệt độ hiện tại: Open-Meteo Forecast (mô hình thời tiết)
 - Routing: Valhalla + OpenStreetMap
 - Tìm kiếm địa điểm: Photon + OpenStreetMap
 
 ## Lưu ý quan trọng
 
 - ⚠️ Thời gian di chuyển **chưa tính kẹt xe**
-- ⚠️ Nguy cơ ngập là **ước tính**, không phải dự báo chính xác
-- 🔒 Không lưu vị trí chính xác người dùng lâu dài
+- ⚠️ Cảnh báo mưa dựa trên dữ liệu mô hình theo ô lưới
+- 🔒 Tọa độ nhà do người dùng chủ động lưu nằm trên trình duyệt và có thể xóa trong Nhà đã lưu
 
