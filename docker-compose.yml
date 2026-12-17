@@ -75,7 +75,6 @@ services:
       DB_USER: ${DB_USER:-ancu}
       DB_PASSWORD: ${DB_PASSWORD:-changeme}
       VALHALLA_URL: http://valhalla:8002
-      FLOOD_TRUST_PROXY: 'true'
       FLOOD_RAIN_ENABLED: ${FLOOD_RAIN_ENABLED:-true}
       FLOOD_WEATHER_BASE_URL: ${FLOOD_WEATHER_BASE_URL:-https://api.open-meteo.com}
       PHOTON_BASE_URL: ${PHOTON_BASE_URL:-https://photon.komoot.io}
@@ -110,8 +109,6 @@ services:
     build:
       context: ./frontend
     restart: unless-stopped
-    environment:
-      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
     ports:
       - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8088}:80"
     depends_on:

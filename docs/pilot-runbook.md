@@ -55,7 +55,7 @@ curl.exe http://localhost:8088/api/health
 
 Endpoint trả `200` khi database backend đang cấu hình và Valhalla đều sẵn sàng; trả `503` khi một trong hai phụ thuộc không sẵn sàng. Đọc các trường `database` và `routing` trong JSON để xác định nhánh cần kiểm tra. Với profile `local-db`, xem log bằng `docker compose --profile app --profile local-db logs --tail 200 db valhalla backend web`; khi dùng database ngoài, bỏ `db` và profile `local-db` khỏi lệnh.
 
-Ảnh chụp trạng thái ngày 02/12/2026 ghi nhận health endpoint trả `UP` cho database và routing. Web bind `127.0.0.1:8088`, Valhalla bind `127.0.0.1:8002`, PostgreSQL Compose bind `127.0.0.1:5434`. Backend khi đó kết nối PostgreSQL 18.6 qua `host.docker.internal:5432`; service `db` trong Compose là PostgreSQL 16 và không có client đang kết nối. Với profile mới, service `db` chỉ khởi động khi bật `local-db`. PostgreSQL trên Windows vẫn listen `0.0.0.0:5432`; cần giới hạn listener này sau khi xác nhận các ứng dụng khác không phụ thuộc. Web, backend, Valhalla và database staging đều healthy; nếu đặt web sau reverse proxy HTTPS, cần cấu hình `TRUSTED_PROXY_CIDRS` bằng CIDR hẹp của proxy. Backend chưa chuyển sang database staging.
+Ảnh chụp trạng thái ngày 02/12/2026 ghi nhận health endpoint trả `UP` cho database và routing. Web bind `127.0.0.1:8088`, Valhalla bind `127.0.0.1:8002`, PostgreSQL Compose bind `127.0.0.1:5434`. Backend khi đó kết nối PostgreSQL 18.6 qua `host.docker.internal:5432`; service `db` trong Compose là PostgreSQL 16 và không có client đang kết nối. Với profile mới, service `db` chỉ khởi động khi bật `local-db`. PostgreSQL trên Windows vẫn listen `0.0.0.0:5432`; cần giới hạn listener này sau khi xác nhận các ứng dụng khác không phụ thuộc. Web, backend, Valhalla và database staging đều healthy. Backend chưa chuyển sang database staging.
 
 Frontend production tải `MapCanvas` bất đồng bộ và Nginx bật gzip cho JavaScript, CSS, SVG. Đo trực tiếp tài nguyên MapLibre ngày 02/12/2026: 803.415 byte không nén, 219.503 byte khi client nhận gzip. Đây là số byte truyền của tài nguyên, chưa phải phép đo thời gian tải hoàn chỉnh trên điện thoại.
 
@@ -78,8 +78,6 @@ Volume staging hiện đã nhận archive backend và được xác nhận Postg
 | `amenity` | 4.982 |
 | `flood_point` | 119 (60 demo, 59 lịch sử) |
 | `flood_rain_grid` | 48 |
-| `flood_report` | 0 |
-| `flood_report_confirmation` | 0 |
 | `flood_terrain_grid` | 4.235 |
 | `flyway_schema_history` | 7 |
 | `route_cache` | 23 |
@@ -104,12 +102,6 @@ Thực hiện trước pilot và định kỳ. Script khởi tạo một contain
 Lần backup và restore staging mới nhất ngày 02/12/2026 thành công: archive từ PostgreSQL 18.6 có kích thước 264,310 byte tại `D:\AnCuBackups\ancu-20261202-141352-d6daf683.dump`; archive được khôi phục vào service staging PostgreSQL 18.7/PostGIS 3.7. Xác minh cho thấy Flyway ở phiên bản 7 (7 migration rows) và có 59 điểm ngập lịch sử đã duyệt. Archive được giữ ngoài repo.
 
 Nếu khôi phục thất bại, giữ nguyên database đang chạy, lưu log lỗi và thử với một database thử nghiệm mới. Chỉ lập kế hoạch chuyển đổi sau khi đã có bản sao lưu độc lập và người phụ trách xác nhận dữ liệu cần phục hồi.
-
-## Giới hạn báo cáo ngập cộng đồng
-
-Backend hiện giới hạn mỗi địa chỉ IP ở mức 5 báo cáo mới và 20 lượt xác nhận trong một giờ. Bộ đếm Caffeine nằm trong bộ nhớ của từng backend; khởi động lại sẽ xóa bộ đếm và nhiều replica sẽ không chia sẻ giới hạn. Đây là biện pháp giảm spam cho pilot một replica, không phải xác thực danh tính.
-
-Compose bật `FLOOD_TRUST_PROXY=true`; Nginx chỉ dùng `X-Forwarded-For` để đổi IP khi địa chỉ kết nối trực tiếp nằm trong `TRUSTED_PROXY_CIDRS`. Đặt biến này thành CIDR hẹp của reverse proxy HTTPS nhìn từ web container, phân cách nhiều dải bằng dấu phẩy; để trống nếu không có proxy. Nginx chuyển IP đã xác minh qua `X-Real-IP` và backend không đọc header do client tự gửi. Nếu bỏ trống khi chạy sau proxy, mọi người dùng có thể bị tính chung theo IP của proxy. Khi mở rộng nhiều backend, chuyển giới hạn sang kho dùng chung.
 
 ## Ghi nhận sự cố
 

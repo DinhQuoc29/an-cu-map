@@ -3,57 +3,84 @@ import SheetHandle from '@/components/common/SheetHandle'
 import useSheetFocus from '@/hooks/useSheetFocus'
 import type { HomeStatus, SavedHome } from '@/hooks/useSavedHomes'
 import { vi } from '@/lib/i18n'
-import type { SavedLocation } from './CompareSheet'
+import HomeIcon from './HomeIcon'
+import SavedHomeCard from './SavedHomeCard'
 
 interface Props {
   homes: SavedHome[]
-  initialLocation: SavedLocation | null
-  comparison: SavedLocation[]
+  comparison: SavedHome[]
   hasStorageError: boolean
   onSave: (home: SavedHome) => boolean
   onDelete: (id: string) => void
   onView: (home: SavedHome) => void
   onToggleCompare: (home: SavedHome) => void
+  onClearComparison: () => void
   onCompare: () => void
   onClose: () => void
 }
 
 const labels = vi.homes
-const fieldClass = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900'
-const statusClass: Record<HomeStatus, string> = {
-  considering: 'bg-amber-50 text-amber-800 ring-amber-200',
-  visited: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-  excluded: 'bg-slate-100 text-slate-600 ring-slate-200',
-}
+const fieldClass = 'mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100'
+const statuses = Object.keys(labels.statuses) as HomeStatus[]
 
-function readText(form: FormData, name: string) {
-  const value = form.get(name)
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-export default function SavedHomesSheet({
-  homes, initialLocation, comparison, hasStorageError, onSave, onDelete, onView, onToggleCompare, onCompare, onClose,
-}: Props) {
-  const [editing, setEditing] = useState(initialLocation)
-  const [expanded, setExpanded] = useState(!!initialLocation)
-  const { dialogRef, focusTargetRef } = useSheetFocus<HTMLButtonElement>(true, false)
-  const existing = homes.find(home => home.id === editing?.id)
+function HomeEditor({ home, onSave }: { home: SavedHome; onSave: (home: SavedHome) => void }) {
+  const coords = vi.report.coords(home.lat, home.lng)
+  const [status, setStatus] = useState(home.status)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!editing) return
     const form = new FormData(event.currentTarget)
-    const home: SavedHome = {
-      ...editing,
-      label: readText(form, 'label') || vi.report.coords(editing.lat, editing.lng),
-      price: readText(form, 'price'),
-      notes: readText(form, 'notes'),
-      status: form.get('status') as HomeStatus,
+    const read = (key: string) => {
+      const value = form.get(key)
+      return typeof value === 'string' ? value.trim() : ''
     }
-    if (onSave(home)) {
-      setEditing(null)
-      focusTargetRef.current?.focus()
-    }
+    onSave({ ...home, label: read('label') || coords, price: read('price'), notes: read('notes'), status })
+  }
+
+  return (
+    <form id="saved-home-editor" onSubmit={submit} className="space-y-5 text-sm font-semibold text-slate-700">
+      <label className="block">
+        {labels.name}
+        <input name="label" autoFocus className={fieldClass} maxLength={160}
+          defaultValue={home.label === coords ? '' : home.label} placeholder={coords} />
+      </label>
+      <label className="block">
+        {labels.price}
+        <input name="price" className={fieldClass} maxLength={80} defaultValue={home.price} placeholder={labels.priceExample} />
+      </label>
+      <fieldset className="min-w-0">
+        <legend>{labels.status}</legend>
+        <div className="mt-2 grid grid-cols-[1.3fr_1fr_0.9fr] gap-1.5">
+          {statuses.map(value => (
+            <label key={value} className="home-status-option" data-status={status === value ? value : undefined}>
+              <input type="radio" className="sr-only" name="status" value={value} checked={status === value}
+                onChange={() => setStatus(value)} />
+              {status === value && <HomeIcon name="check" className="size-3.5 shrink-0" />}
+              {labels.statuses[value]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block">
+        {labels.notes}
+        <textarea name="notes" className={fieldClass} rows={4} maxLength={1000} defaultValue={home.notes} />
+      </label>
+    </form>
+  )
+}
+
+export default function SavedHomesSheet({
+  homes, comparison, hasStorageError, onSave, onDelete, onView, onToggleCompare, onClearComparison, onCompare, onClose,
+}: Props) {
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(homes.length > 1)
+  const { dialogRef, focusTargetRef } = useSheetFocus<HTMLButtonElement, HTMLElement>(true, false)
+  const editing = homes.find(home => home.id === editingId)
+  const count = comparison.length
+
+  function finishEditing() {
+    setEditingId(null)
+    focusTargetRef.current?.focus()
   }
 
   return (
@@ -66,113 +93,82 @@ export default function SavedHomesSheet({
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.stopPropagation()
-          if (editing) {
-            setEditing(null)
-            focusTargetRef.current?.focus()
-          } else {
-            onClose()
-          }
+          if (editing) finishEditing()
+          else onClose()
         }
       }}
     >
       <div className="panel-heading">
         <SheetHandle expanded={expanded} onExpandedChange={setExpanded} controlsId="homes-sheet-content" />
-        <div className="flex items-start justify-between gap-2 px-4 pb-3">
-          <div>
-            <h2 id="homes-sheet-title" className="text-base font-bold text-slate-900">{labels.title}</h2>
-            <p className="text-xs text-slate-500">{labels.storage}</p>
+        <div className="flex items-center gap-3 px-4 pb-3.5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600">
+            <HomeIcon name={editing ? 'edit' : 'bookmark'} className="size-[22px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <h2 id="homes-sheet-title" className="text-lg font-bold leading-6 text-slate-900">{editing ? labels.edit : labels.title}</h2>
+              {!editing && <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700">{homes.length}</span>}
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500">{editing ? vi.report.coords(editing.lat, editing.lng) : labels.storage}</p>
           </div>
-          <button ref={focusTargetRef} type="button" className="panel-close" onClick={onClose}>{vi.report.close}</button>
+          <button ref={focusTargetRef} type="button" className="panel-close" aria-label={vi.report.close} onClick={onClose}>
+            <HomeIcon name="close" className="size-5" />
+          </button>
         </div>
       </div>
-      <div id="homes-sheet-content" className="panel-body">
-        {hasStorageError && <p role="alert" className="text-sm text-red-700">{labels.storageError}</p>}
+
+      <div id="homes-sheet-content" className={`panel-body ${editing ? 'bg-white' : 'p-3 pb-6'}`}>
+        {hasStorageError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{labels.storageError}</p>}
         {editing ? (
-          <form key={editing.id} onSubmit={submit} className="report-card space-y-3 text-sm font-medium text-slate-700">
-            <p className="font-mono text-xs font-normal text-slate-500">{vi.report.coords(editing.lat, editing.lng)}</p>
-            <label className="block">
-              {labels.name}
-              <input name="label" className={fieldClass} maxLength={160}
-                defaultValue={(existing?.label ?? editing.label ?? vi.report.coords(editing.lat, editing.lng)).slice(0, 160)} />
-            </label>
-            <label className="block">
-              {labels.price}
-              <input name="price" className={fieldClass} maxLength={80} defaultValue={existing?.price} placeholder={labels.priceExample} />
-            </label>
-            <label className="block">
-              {labels.status}
-              <select name="status" className={fieldClass} defaultValue={existing?.status ?? 'considering'}>
-                {Object.entries(labels.statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              {labels.notes}
-              <textarea name="notes" className={fieldClass} rows={3} maxLength={1000} defaultValue={existing?.notes} />
-            </label>
-            <div className="flex gap-2">
-              <button type="submit" className="panel-action panel-action--primary">{labels.save}</button>
-              <button type="button" className="panel-action" onClick={() => {
-                setEditing(null)
-                focusTargetRef.current?.focus()
-              }}>{labels.cancel}</button>
-            </div>
-          </form>
+          <HomeEditor key={editing.id} home={editing} onSave={home => {
+            if (onSave(home)) finishEditing()
+          }} />
         ) : (
           <>
-            {homes.length === 0 && !hasStorageError && <p className="text-sm text-slate-600">{labels.empty}</p>}
-            {comparison.length >= 3 && <p className="text-xs text-slate-600">{labels.compareLimit}</p>}
+            {!homes.length && !hasStorageError && (
+              <div className="mx-auto flex min-h-full max-w-72 flex-col items-center justify-center px-3 py-4 text-center">
+                <span className="grid size-14 place-items-center rounded-full bg-primary-100 text-primary-700">
+                  <HomeIcon name="bookmark" className="size-7" />
+                </span>
+                <h3 className="mt-4 font-bold text-slate-900">{labels.empty}</h3>
+                <p className="mt-1 text-sm text-slate-600">{labels.emptyHint}</p>
+                <button type="button" className="panel-action panel-action--primary mt-5" onClick={onClose}>
+                  <HomeIcon name="pin" />{labels.backToMap}
+                </button>
+              </div>
+            )}
+            {homes.length > 1 && (
+              <p className="px-1 text-xs font-medium text-slate-600">{count === 3 ? labels.compareLimit : labels.selectHint}</p>
+            )}
             {homes.map(home => {
-              const inComparison = comparison.some(location => location.id === home.id)
-              const coords = vi.report.coords(home.lat, home.lng)
+              const checked = comparison.some(item => item.id === home.id)
               return (
-                <article key={home.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                  <div className="space-y-3 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="break-words text-sm font-semibold leading-5 text-slate-900">{home.label}</h3>
-                        {home.label !== coords && <p className="mt-1 font-mono text-xs text-slate-500">{coords}</p>}
-                      </div>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${statusClass[home.status]}`}>
-                        {labels.statuses[home.status]}
-                      </span>
-                    </div>
-
-                    {(home.price || home.notes) && (
-                      <div className="space-y-1.5 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
-                        {home.price && <p className="break-words"><span className="font-semibold text-slate-700">{labels.price}:</span> {home.price}</p>}
-                        {home.notes && <p className="whitespace-pre-wrap break-words"><span className="font-semibold text-slate-700">{labels.notes}:</span> {home.notes}</p>}
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" className="panel-action panel-action--primary" onClick={() => onView(home)}>{labels.report}</button>
-                      <button type="button" className="panel-action" onClick={() => {
-                        setEditing(home)
-                        setExpanded(true)
-                        focusTargetRef.current?.focus()
-                      }}>{labels.edit}</button>
-                      <button type="button" className="panel-action border-rose-200 text-rose-700 hover:bg-rose-50" aria-label={`${labels.remove} ${home.label}`}
-                        onClick={() => onDelete(home.id)}>{labels.remove}</button>
-                    </div>
-                  </div>
-
-                  <label className={`flex min-h-11 cursor-pointer items-center gap-2.5 border-t px-4 text-xs font-medium transition-colors ${
-                    inComparison ? 'border-primary-100 bg-primary-50/70 text-primary-800' : 'border-slate-100 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
-                  }`}>
-                    <input type="checkbox" className="h-4 w-4 accent-primary-600" checked={inComparison} disabled={!inComparison && comparison.length >= 3}
-                      onChange={() => onToggleCompare(home)} />
-                    {labels.compareLabel}
-                  </label>
-                </article>
+                <SavedHomeCard key={home.id} home={home} checked={checked} disabled={!checked && count >= 3}
+                  onToggle={() => onToggleCompare(home)} onView={() => onView(home)}
+                  onEdit={() => { setEditingId(home.id); setExpanded(true) }}
+                  onDelete={() => { onDelete(home.id); focusTargetRef.current?.focus() }} />
               )
             })}
           </>
         )}
       </div>
-      {!editing && comparison.length >= 2 && (
+
+      {editing ? (
         <div className="panel-actions">
-          <button type="button" className="panel-action panel-action--primary col-span-2" onClick={onCompare}>
-            {vi.compare.open(comparison.length)}
+          <button type="button" className="panel-action text-sm" onClick={finishEditing}>{labels.cancel}</button>
+          <button type="submit" form="saved-home-editor" className="panel-action panel-action--primary text-sm">{labels.save}</button>
+        </div>
+      ) : count > 0 && (
+        <div className="panel-actions grid-cols-[1fr_auto] items-center">
+          <div className="text-sm font-bold text-slate-800">
+            <p aria-live="polite">{labels.selected(count)}</p>
+            <button type="button" onClick={onClearComparison} className="min-h-7 text-xs font-medium text-primary-700 hover:underline">
+              {labels.clear}
+            </button>
+          </div>
+          <button type="button" className="panel-action panel-action--primary px-5 text-sm" onClick={onCompare}
+            disabled={count < 2} aria-label={vi.compare.open(count)}>
+            <HomeIcon name="compare" className="size-[18px]" />{labels.compare}
           </button>
         </div>
       )}

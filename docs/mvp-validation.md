@@ -33,7 +33,6 @@ Geocoder và Open-Meteo được kiểm tra bằng yêu cầu thực tế riêng
 | Dịch vụ routing lỗi | Thông báo chưa tính được tuyến, có nút thử tính lại |
 | Geocoder lỗi | Thông báo lỗi có nút thử lại, danh sách vẫn dùng được bằng bàn phím |
 | Dịch vụ được phục hồi, nhấn thử lại | Tính lại ngay, không phải đợi cache frontend hết hạn |
-| Báo cáo cộng đồng qua reverse proxy | Đặt `TRUSTED_PROXY_CIDRS` theo peer IP/CIDR của ingress; chỉ vượt 5 báo cáo hoặc 20 xác nhận/giờ từ cùng IP mới nhận HTTP 429 |
 | Kiểm tra ngập ở nơi chưa có dữ liệu | Hiển thị thông báo chưa có ghi nhận đã kiểm tra trong phạm vi |
 | API báo cáo hoặc dịch vụ dữ liệu lỗi | Thẻ báo chưa tải được dữ liệu, có nút thử lại; không hiển thị như kết quả “không có dữ liệu” hợp lệ |
 | Kiểm tra gần giao Tạ Hiện – Lương Ngọc Quyến | Ghi nhận ngày 2024-08-13, nguồn cụ thể, vị trí ước lượng |
@@ -43,9 +42,9 @@ Geocoder và Open-Meteo được kiểm tra bằng yêu cầu thực tế riêng
 | Màn hình điện thoại 390 × 844 | Ô địa chỉ và báo cáo không tràn chiều ngang |
 | Mở báo cáo rồi thu/cuộn thanh trình duyệt trên điện thoại | Bản đồ theo vùng nhìn hiện tại; toàn bộ nội dung sheet vẫn cuộn tới được |
 | Lưu một nhà, tải lại trang rồi mở Nhà đã lưu | Vị trí, tên, giá, ghi chú và trạng thái vẫn hiển thị |
-| Sửa nhà đã lưu, mở vị trí rồi chọn hai hoặc ba nhà để so sánh | Báo cáo mở đúng vị trí, bảng so sánh dùng chung điểm đến và phương tiện |
+| Chọn hai hoặc ba nhà từ Nhà đã lưu để so sánh | Chỉ nhà đã lưu xuất hiện trong bảng so sánh; bảng dùng chung điểm đến và phương tiện |
 | Xóa nhà đã lưu rồi tải lại trang | Nhà đã xóa không xuất hiện |
-| Mở mục Ngập | Hiển thị ghi nhận lịch sử, cộng đồng và cảnh báo còn hiệu lực. Các vị trí thiếu ghi nhận có thông báo riêng |
+| Mở mục Ngập | Hiển thị ghi nhận lịch sử và cảnh báo còn hiệu lực. Các vị trí thiếu ghi nhận có thông báo riêng |
 
 ## Nghiệm thu với người dùng
 
@@ -54,11 +53,10 @@ Thực hiện trên điện thoại thật và desktop với ít nhất một ng
 1. Tìm địa chỉ, chọn gợi ý và mở báo cáo.
 2. Chọn điểm trên bản đồ, đọc kết quả ngập/không khí/tiện ích và phân biệt dữ liệu thiếu với kết quả thấp hoặc an toàn.
 3. Chọn điểm đến, đổi bốn phương tiện, xử lý tuyến lỗi và thử lại.
-4. Thêm hai vị trí, so sánh, thêm vị trí thứ ba, bỏ vị trí và quay lại bản đồ.
+4. Lưu hai vị trí, chọn chúng trong Nhà đã lưu để so sánh, thêm vị trí thứ ba từ danh sách, bỏ một vị trí và chọn lại từ danh sách.
 5. Xem vùng di chuyển, đổi phương tiện và tắt lớp vùng.
-6. Gửi báo cáo ngập, xác nhận báo cáo khác và hiểu trạng thái chờ xác nhận/hết hạn.
-7. Dùng bàn phím để mở, đi trong và đóng sheet; trên điện thoại thu gọn/mở rộng sheet bằng nút và thao tác vuốt.
-8. Lưu một nhà, tải lại trang, sửa thông tin, chọn nhà để so sánh rồi xóa.
+6. Dùng bàn phím để mở, đi trong và đóng sheet; trên điện thoại thu gọn/mở rộng sheet bằng nút và thao tác vuốt.
+7. Lưu một nhà, tải lại trang, sửa thông tin, chọn nhà để so sánh rồi xóa.
 
 Ghi lại phản hồi trước khi sửa, sau đó lặp lại luồng bị vướng. Bảng so sánh đặt lại khi tải trang. Vị trí được người dùng chủ động lưu trong Nhà đã lưu vẫn còn trên trình duyệt và có thể xóa từ danh sách.
 

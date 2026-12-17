@@ -70,21 +70,9 @@ class FloodModelStore {
         });
     }
 
-    CommunitySignal activeVerified(double lat, double lng, double radiusM) {
-        return jdbc.queryForObject("""
-                SELECT count(*), min(expires_at) FROM flood_report
-                WHERE status = 'VERIFIED' AND author_digest IS NOT NULL AND expires_at > CURRENT_TIMESTAMP
-                  AND ST_DWithin(geom, ST_MakePoint(?, ?)::geography, ?)
-                """, (rs, row) -> {
-            Timestamp expires = rs.getTimestamp(2);
-            return new CommunitySignal(rs.getInt(1), expires == null ? null : expires.toInstant());
-        }, lng, lat, radiusM);
-    }
-
     static double round(double value) {
         return Math.round(value * 10) / 10.0;
     }
 
     record RainCell(FloodGrid.Cell cell, RainForecastClient.Estimate estimate) {}
-    record CommunitySignal(int count, Instant earliestExpiry) {}
 }

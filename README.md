@@ -8,15 +8,15 @@ Web bản đồ giúp người thuê nhà / người mua nhà tại Hà Nội đ
 
 Bấm vào một điểm trên bản đồ và nhận **báo cáo vị trí** gồm:
 
-1. 🌊 **Thông tin ngập** (ghi nhận lịch sử, báo cáo cộng đồng và cảnh báo mưa)
+1. 🌊 **Thông tin ngập** (ghi nhận lịch sử và cảnh báo mưa)
 2. 💨 **Chất lượng không khí** (US AQI và PM10 hiện tại, PM2.5 trung bình 365 ngày)
 3. 🛵 **Thời gian di chuyển** đến nơi làm/học (xe máy, ô tô, xe đạp, đi bộ)
 4. 🏥 **Khoảng cách đến tiện ích**: bệnh viện, trường học, chợ, siêu thị
 5. ⛽ **Cây xăng gần nhất**: tối đa ba điểm trong bán kính 2 km từ dữ liệu OSM.
 
 Báo cáo hiển thị bên trái trên máy tính và ở đáy trên điện thoại. Bạn có thể tiếp tục kéo,
-phóng to và chọn điểm trên bản đồ khi bảng mở. Điểm ngập lịch sử có dấu `◷` màu hổ phách;
-báo cáo cộng đồng đã xác nhận có dấu `≈` màu xanh. Bấm biểu tượng để xem nguồn và chi tiết.
+phóng to và chọn điểm trên bản đồ khi bảng mở. Điểm ngập lịch sử có dấu `◷` màu hổ phách.
+Bấm biểu tượng để xem nguồn và chi tiết.
 
 Sau khi cập nhật từ phiên bản chưa có cây xăng, nạp riêng nhóm này vào database ứng dụng:
 
@@ -28,22 +28,18 @@ Khởi động lại backend để áp dụng API mới và xóa cache cũ. Đi�
 sáu nhóm, bao gồm cây xăng; điểm so sánh có thể thay đổi so với công thức năm nhóm trước đây.
 
 Trong báo cáo vị trí, chọn **Xem vùng di chuyển** để xem bản đồ vùng 15 và 30 phút
-theo phương tiện. Chọn **Thêm vào so sánh** ở hai hoặc ba vị trí để đối chiếu
+theo phương tiện. Trong **Nhà đã lưu**, chọn hai hoặc ba địa điểm để đối chiếu
 tiện ích, PM2.5, ghi nhận ngập lịch sử và thời gian đi tới cùng điểm đến.
 Mở **Điểm tiếp cận tiện ích** để xem cách tính, số lượng và khoảng cách gần nhất
 theo từng nhóm dựa trên OpenStreetMap.
 
-Mục **Ngập do cộng đồng báo** liệt kê các báo cáo trong vòng 500 m. Đánh dấu vị trí
-trên bản đồ, chọn **Báo điểm ngập** và điền mức ngập bạn quan sát được. Báo cáo có
-hai lượt xác nhận từ các trình duyệt khác sẽ hiện dấu sóng trên bản đồ và hết hạn
-sau 24 giờ kể từ lúc gửi. Dữ liệu quan trắc và ghi nhận ngập lịch sử vẫn có nguồn riêng.
-
 Mở **Nhà đã lưu** từ bản đồ để xem danh sách nhà đang cân nhắc. Trong báo cáo vị trí,
-chọn **Lưu vị trí** để nhập tên, giá thuê hoặc giá bán, ghi chú và trạng thái.
-Từ danh sách, bạn có thể mở lại báo cáo, sửa hoặc xóa từng nhà và chọn hai hoặc ba nhà
-để so sánh. Danh sách được lưu trên trình duyệt này, kể cả sau khi tải lại trang.
+chọn **Lưu vị trí** để lưu ngay; sau đó mở **Nhà đã lưu** để sửa tên, giá thuê hoặc
+giá bán, ghi chú và trạng thái. Từ danh sách, bạn có thể mở lại báo cáo, sửa hoặc xóa
+từng nhà và chọn hai hoặc ba nhà để so sánh. Danh sách được lưu trên trình duyệt này,
+kể cả sau khi tải lại trang.
 
-Mục **Thông tin ngập** hiển thị ghi nhận lịch sử, báo cáo cộng đồng và cảnh báo theo ngưỡng mưa.
+Mục **Thông tin ngập** hiển thị ghi nhận lịch sử và cảnh báo theo ngưỡng mưa.
 Xem [nguồn dữ liệu và API ngập](docs/flood-model.md).
 
 ## Tech Stack

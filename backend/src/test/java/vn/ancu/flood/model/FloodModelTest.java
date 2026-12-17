@@ -41,21 +41,20 @@ class FloodModelTest {
     void rainAndLocalDepressionProduceAFloodWatch() {
         var terrain = new Terrain(5, 8, 3, WINDOW);
         var rain = new Rain(70, 32, 16, WINDOW, WINDOW, WINDOW.plusSeconds(5_400));
-        var result = FloodModelService.evaluate(terrain, rain, 1, new FloodModelStore.CommunitySignal(0, null));
+        var result = FloodModelService.evaluate(terrain, rain, 1);
 
-        assertThat(result.alerts()).containsExactly(new Alert(AlertType.FLOOD_WATCH, "MODELED", rain.validUntil(), null));
+        assertThat(result.alerts()).containsExactly(new Alert(AlertType.FLOOD_WATCH, "MODELED", rain.validUntil()));
 
-        var rainOnly = FloodModelService.evaluate(null, rain, 1, new FloodModelStore.CommunitySignal(0, null));
-        assertThat(rainOnly.alerts()).containsExactly(new Alert(AlertType.RAIN_SIGNAL, "MODELED", rain.validUntil(), null));
+        var rainOnly = FloodModelService.evaluate(null, rain, 1);
+        assertThat(rainOnly.alerts()).containsExactly(new Alert(AlertType.RAIN_SIGNAL, "MODELED", rain.validUntil()));
     }
 
     @Test
-    void missingWeatherAndTerrainStillAllowVerifiedReports() {
-        var expires = WINDOW.plusSeconds(3600);
-        var result = FloodModelService.evaluate(null, null, 0, new FloodModelStore.CommunitySignal(2, expires));
+    void missingWeatherAndTerrainProduceNoAlerts() {
+        var result = FloodModelService.evaluate(null, null, 0);
 
         assertThat(result.availability()).isEqualTo(Availability.INPUTS_UNAVAILABLE);
-        assertThat(result.alerts()).containsExactly(new Alert(AlertType.COMMUNITY_VERIFIED, "VERIFIED", expires, 2));
+        assertThat(result.alerts()).isEmpty();
     }
 
     private static ObjectNode rainfallSeries() {

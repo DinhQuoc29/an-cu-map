@@ -38,7 +38,7 @@ describe('FloodCard', () => {
     expect(screen.getByText(/50 cm/)).toBeInTheDocument()
   })
 
-  it('hides expired modeled signals while retaining active community alerts', () => {
+  it('hides expired modeled signals', () => {
     const timestamp = '2026-10-01T08:00:00Z'
     const activeUntil = '2100-01-01T00:00:00Z'
     const expiredAt = '2000-01-01T00:00:00Z'
@@ -49,8 +49,7 @@ describe('FloodCard', () => {
       historicalEventDays: 0, rain,
       terrain: { localMedianM: 5, surroundingMedianM: 8, relativeLowM: 3, importedAt: timestamp },
       alerts: [
-        { type: 'FLOOD_WATCH', sourceType: 'MODELED', validUntil: activeUntil, reportCount: null },
-        { type: 'COMMUNITY_VERIFIED', sourceType: 'VERIFIED', validUntil: activeUntil, reportCount: 1 },
+        { type: 'FLOOD_WATCH', sourceType: 'MODELED', validUntil: activeUntil },
       ],
     }
     const data: FloodRiskResponse = { riskScore: null, nearbyPointsCount: 0,
@@ -65,7 +64,6 @@ describe('FloodCard', () => {
     } }} isLoading={false} />)
     expect(screen.queryByText(/Lưu ý khả năng ngập/)).not.toBeInTheDocument()
     expect(screen.getByText(/Dữ liệu mưa đang thiếu hoặc đã hết hạn/)).toBeInTheDocument()
-    expect(screen.getByText(/Cộng đồng ghi nhận ngập gần đây/)).toBeInTheDocument()
   })
 })
 

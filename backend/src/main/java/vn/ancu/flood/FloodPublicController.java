@@ -33,7 +33,7 @@ public class FloodPublicController {
         var result = assessPoint(lat, lng);
         var model = result.model();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new AlertsResponse(
-                model.version(), model.availability(), Instant.now(), result.radiusM(), model.alerts()));
+                model.version(), model.availability(), Instant.now(), model.alerts()));
     }
 
     private FloodRiskResponseDto assessPoint(double lat, double lng) {
@@ -44,5 +44,5 @@ public class FloodPublicController {
     }
 
     public record AlertsResponse(String version, FloodModelAssessment.Availability availability,
-                                 Instant checkedAt, double communityRadiusM, List<FloodModelAssessment.Alert> alerts) {}
+                                 Instant checkedAt, List<FloodModelAssessment.Alert> alerts) {}
 }

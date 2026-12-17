@@ -23,13 +23,14 @@ interface MapViewProps {
   onLocationSelect: (pos: LatLng) => void
   selectedLocation: LatLng | null
   panelOpen?: boolean
+  compareOpen?: boolean
   center?: LatLng | null
   route?: MapRoute
   /** Render thêm vào trong <Map> (marker tiện ích, isochrone...) */
   children?: ReactNode
 }
 
-export default function MapView({ onLocationSelect, selectedLocation, center, children, panelOpen, route }: MapViewProps) {
+export default function MapView({ onLocationSelect, selectedLocation, center, children, panelOpen, compareOpen, route }: MapViewProps) {
   const [cursor, setCursor] = useState<'crosshair' | 'grab'>('grab')
   const mapRef = useRef<MapRef | null>(null)
 
@@ -40,6 +41,17 @@ export default function MapView({ onLocationSelect, selectedLocation, center, ch
     const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400
     const padding = { top: route ? 100 : 140, right: 50, left: panelOpen && desktop ? 476 : 24,
       bottom: panelOpen && !desktop ? window.innerHeight * 0.55 : 80 }
+    const panel = compareOpen && document.getElementById('compare-sheet')?.getBoundingClientRect()
+    if (panel) {
+      if (desktop) padding.left = panel.right + 20
+      else {
+        // Keep the pin below the filters and to the left of the flood legend.
+        padding.top = Math.min(136, panel.top - 8)
+        padding.left = 0
+        padding.right = Math.min(224, window.innerWidth - 80)
+        padding.bottom = panel.height
+      }
+    }
 
     if (route) {
       const bounds = new LngLatBounds()
@@ -59,13 +71,19 @@ export default function MapView({ onLocationSelect, selectedLocation, center, ch
       padding,
       duration,
     })
-  }, [center, selectedLocation, panelOpen, route])
+  }, [center, selectedLocation, panelOpen, compareOpen, route])
 
   useEffect(() => {
     reposition()
     window.addEventListener('resize', reposition)
-    return () => window.removeEventListener('resize', reposition)
-  }, [reposition])
+    const panel = compareOpen ? document.getElementById('compare-sheet') : null
+    const observer = panel && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(reposition) : null
+    if (panel) observer?.observe(panel)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', reposition)
+    }
+  }, [compareOpen, reposition])
 
   const handleClick = useCallback(
     (e: MapMouseEvent) => {

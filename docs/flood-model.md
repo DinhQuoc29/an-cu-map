@@ -1,8 +1,7 @@
 # Thông tin ngập và cảnh báo mưa Hà Nội
 
-Mục **Thông tin ngập** hiển thị ghi nhận lịch sử, cảnh báo còn hiệu lực và báo cáo
-cộng đồng quanh vị trí đã chọn. Mở **Xem dữ liệu mưa, địa hình và lịch sử** để xem
-các đầu vào.
+Mục **Thông tin ngập** hiển thị ghi nhận lịch sử và cảnh báo còn hiệu lực quanh vị trí
+đã chọn. Mở **Xem dữ liệu mưa, địa hình và lịch sử** để xem các đầu vào.
 
 ## Dữ liệu
 
@@ -20,8 +19,7 @@ Khi trời mưa, lượng mưa mô hình có thể khác đáng kể giữa đ�
 
 Cảnh báo mưa xuất hiện khi tổng 24 giờ đạt 60 mm, dự báo 6 giờ đạt 30 mm hoặc một
 giờ dự báo đạt 15 mm. Khi có dữ liệu độ cao, cảnh báo kèm lưu ý khả năng ngập nếu
-khu vực trũng ít nhất 2 m hoặc có ghi nhận lịch sử đã duyệt. Cảnh báo cộng đồng xuất
-hiện khi có báo cáo đã xác nhận trong 500 m và còn thời hạn.
+khu vực trũng ít nhất 2 m hoặc có ghi nhận lịch sử đã duyệt.
 
 ## Chạy với cơ sở dữ liệu mới
 
@@ -50,8 +48,8 @@ GET /api/v1/flood/alerts?lat=21.0347&lng=105.8522
 Hai API trả HTTP 400 khi tọa độ ngoài phạm vi bản đồ Hà Nội. Kết quả đánh giá
 có `evidence` và `model`, gồm phiên bản, trạng thái, đầu vào và cảnh báo.
 Trường tương thích `riskScore` vẫn trả `null`. Các trường `model.signalIndex` và
-`model.level` đã được gỡ. API cảnh báo trả thời điểm
-kiểm tra, phạm vi báo cáo cộng đồng, loại nguồn và thời hạn của từng cảnh báo.
+`model.level` đã được gỡ. API cảnh báo trả thời điểm kiểm tra, loại nguồn và thời hạn
+của từng cảnh báo.
 Giá trị `validUntil` dùng UTC. Phản hồi đặt `Cache-Control: no-store`.
 
 ## Ghi công dữ liệu

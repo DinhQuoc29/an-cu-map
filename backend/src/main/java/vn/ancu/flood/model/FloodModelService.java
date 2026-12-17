@@ -18,23 +18,20 @@ public class FloodModelService {
         this.store = store;
     }
 
-    public FloodModelAssessment assess(double lat, double lng, long historyDays, double radiusM) {
+    public FloodModelAssessment assess(double lat, double lng, long historyDays) {
         if (!HanoiArea.contains(lat, lng)) return null;
         Terrain terrain = store.terrain(FloodGrid.terrain(lat, lng));
         Rain rain = store.rain(FloodGrid.weather(lat, lng), Instant.now());
-        return evaluate(terrain, rain, historyDays, store.activeVerified(lat, lng, radiusM));
+        return evaluate(terrain, rain, historyDays);
     }
 
-    static FloodModelAssessment evaluate(Terrain terrain, Rain rain, long historyDays, FloodModelStore.CommunitySignal community) {
+    static FloodModelAssessment evaluate(Terrain terrain, Rain rain, long historyDays) {
         Availability availability = availability(terrain, rain);
         var alerts = new ArrayList<Alert>();
-        if (community.count() > 0) {
-            alerts.add(new Alert(AlertType.COMMUNITY_VERIFIED, "VERIFIED", community.earliestExpiry(), community.count()));
-        }
         if (rain != null && (rain.past24hMm() >= 60 || rain.forecast6hMm() >= 30 || rain.forecastPeak1hMm() >= 15)) {
             boolean supportingSignal = terrain != null && (terrain.relativeLowM() >= 2 || historyDays > 0);
             alerts.add(new Alert(supportingSignal ? AlertType.FLOOD_WATCH : AlertType.RAIN_SIGNAL,
-                    "MODELED", rain.validUntil(), null));
+                    "MODELED", rain.validUntil()));
         }
         return new FloodModelAssessment(VERSION, availability, terrain, rain, historyDays, List.copyOf(alerts));
     }

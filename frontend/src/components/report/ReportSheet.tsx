@@ -23,11 +23,7 @@ interface Props {
   mode: TravelMode
   onDestination: (destination: CommuteDestination | null) => void
   onMode: (mode: TravelMode) => void
-  onAddLocation: () => void
   onShowIsochrone: () => void
-  onOpenCompare?: () => void
-  savedCount?: number
-  comparisonState: 'available' | 'saved' | 'full'
   onSaveHome?: () => void
   isHomeSaved?: boolean
 }
@@ -44,11 +40,7 @@ export default function ReportSheet({
   mode,
   onDestination,
   onMode,
-  onAddLocation,
   onShowIsochrone,
-  onOpenCompare,
-  savedCount = 0,
-  comparisonState,
   onSaveHome,
   isHomeSaved,
 }: Props) {
@@ -244,29 +236,14 @@ export default function ReportSheet({
         )}
       </div>
 
-      <div className="panel-actions">
-        {comparisonState === 'available' ? (
-          <button type="button" onClick={onAddLocation} className="panel-action text-slate-900">
-            <img src="/equilibrium.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
-            <span>{vi.compare.add}</span>
-          </button>
-        ) : savedCount > 0 && onOpenCompare ? (
-          <button type="button" onClick={onOpenCompare} className="panel-action panel-action--primary">
-            <span aria-hidden="true">⚖️</span>
-            <span>{vi.compare.open(savedCount)}</span>
-          </button>
-        ) : (
-          <button type="button" disabled className="panel-action panel-action--primary">
-            {comparisonState === 'saved' ? vi.compare.added : vi.compare.full}
-          </button>
-        )}
-        {isInsideHanoi(location) && (
-          <button type="button" onClick={onShowIsochrone} className="panel-action">
+      {isInsideHanoi(location) && (
+        <div className="panel-actions">
+          <button type="button" onClick={onShowIsochrone} className="panel-action col-span-2">
             <img src="/topografico.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
             <span>{vi.isochrone.show}</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   )
 }

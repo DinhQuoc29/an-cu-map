@@ -11,8 +11,6 @@ export type SourceType =
   | 'OBSERVED'
   | 'MODELED'
   | 'HISTORICAL'
-  | 'USER_REPORTED'
-  | 'VERIFIED'
 
 /** Một trường dữ liệu kèm nguồn và độ tin cậy — khớp DataField<T> Java */
 export interface DataField<T> {
@@ -107,10 +105,9 @@ export interface FloodModelAssessment {
 }
 
 export interface FloodAlert {
-  type: 'RAIN_SIGNAL' | 'FLOOD_WATCH' | 'COMMUNITY_VERIFIED'
-  sourceType: 'MODELED' | 'VERIFIED'
+  type: 'RAIN_SIGNAL' | 'FLOOD_WATCH'
+  sourceType: 'MODELED'
   validUntil: string
-  reportCount: number | null
 }
 
 export interface FloodEvidence {
@@ -124,19 +121,6 @@ export interface FloodEvidence {
   depthCm: number | null
   locationPrecisionM: number | null
   distanceM: number
-}
-
-export interface CommunityFloodReport {
-  id: number
-  lat: number
-  lng: number
-  severity: FloodSeverity
-  depthCm: number | null
-  createdAt: string
-  expiresAt: string
-  confirmCount: number
-  status: 'PENDING' | 'VERIFIED'
-  canConfirm: boolean
 }
 
 // ─── Routing ─────────────────────────────────────────────────────────────────

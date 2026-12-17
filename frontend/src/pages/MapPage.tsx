@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback, useMemo } from 'react'
+import { lazy, Suspense, useState, useCallback, useEffect, useMemo } from 'react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import CardErrorBoundary from '@/components/common/CardErrorBoundary'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
@@ -11,7 +11,6 @@ import { fetchIsochrone } from '@/api/isochrone'
 import type { CommuteDestination, TravelMode } from '@/api/types'
 import { useAmenities } from '@/hooks/useAmenities'
 import { useFloodAssessment } from '@/hooks/useFloodAssessment'
-import { useCommunityFlood } from '@/hooks/useCommunityFlood'
 import { toReportParams, useReport } from '@/hooks/useReport'
 import { useSavedHomes, type SavedHome } from '@/hooks/useSavedHomes'
 import type { LatLng } from '@/lib/geo'
@@ -31,14 +30,17 @@ export default function MapPage() {
   const [selectedLocation, setSelectedLocation] = useState<SavedLocation | null>(null)
   const [mapCenter, setMapCenter] = useState<LatLng | null>(null)
   const [isReportOpen, setIsReportOpen] = useState(false)
-  const [savedLocations, setSavedLocations] = useState<SavedLocation[]>([])
+  const [selectedHomeIds, setSelectedHomeIds] = useState<string[]>([])
   const [isCompareOpen, setIsCompareOpen] = useState(false)
-  const [homesSheet, setHomesSheet] = useState<{ initialLocation: SavedLocation | null } | null>(null)
+  const [isHomesOpen, setIsHomesOpen] = useState(false)
   const { homes, hasStorageError, update: updateHome } = useSavedHomes()
+  const selectedHomes = useMemo(() => selectedHomeIds
+    .map(id => homes.find(home => home.id === id))
+    .filter((home): home is SavedHome => home !== undefined), [selectedHomeIds, homes])
   const [showIsochrone, setShowIsochrone] = useState(false)
   const [destination, setDestination] = useState<CommuteDestination | null>(null)
   const [mode, setMode] = useState<TravelMode>('motor_scooter')
-  const showRoute = destination !== null && !showIsochrone && !isCompareOpen && !homesSheet
+  const showRoute = destination !== null && !showIsochrone && !isCompareOpen && !isHomesOpen
   const report = useReport(selectedLocation && (isReportOpen || showRoute)
     ? toReportParams(selectedLocation, destination, mode) : null)
   const routeShape = showRoute ? report.data?.commute?.find(result => result.mode === mode)?.shape : null
@@ -58,14 +60,13 @@ export default function MapPage() {
     selectedLocation?.lat ?? null,
     selectedLocation?.lng ?? null,
   )
-  const floodReports = useCommunityFlood(selectedLocation)
   const flood = useFloodAssessment(selectedLocation)
 
   const handleLocationSelect = useCallback((pos: LatLng, label: string | null = null) => {
     setSelectedLocation({ ...pos, id: locationId(pos), label })
     setShowIsochrone(false)
     setIsCompareOpen(false)
-    setHomesSheet(null)
+    setIsHomesOpen(false)
     setIsReportOpen(true)
   }, [])
 
@@ -78,22 +79,28 @@ export default function MapPage() {
     setIsReportOpen(false)
   }, [])
 
-  const comparisonState = savedLocations.some(location => location.id === selectedLocation?.id)
-    ? 'saved' : savedLocations.length >= 3 ? 'full' : 'available'
-  const panelOpen = isReportOpen || isCompareOpen || !!homesSheet
+  const panelOpen = isReportOpen || isCompareOpen || isHomesOpen
 
-  const openHomes = (initialLocation: SavedLocation | null) => {
+  useEffect(() => {
+    const savedIds = new Set(homes.map(home => home.id))
+    setSelectedHomeIds(ids => ids.every(id => savedIds.has(id)) ? ids : ids.filter(id => savedIds.has(id)))
+  }, [homes])
+
+  useEffect(() => {
+    if (isCompareOpen && selectedHomes.length < 2) {
+      setIsCompareOpen(false)
+      setIsHomesOpen(true)
+    }
+  }, [isCompareOpen, selectedHomes.length])
+
+  const openHomes = () => {
     setIsReportOpen(false)
     setIsCompareOpen(false)
-    setHomesSheet({ initialLocation })
+    setIsHomesOpen(true)
   }
 
   const saveHome = (home: SavedHome) => {
-    if (!updateHome(home.id, home)) return false
-    setSavedLocations(locations => locations.map(location =>
-      location.id === home.id ? { ...location, label: home.label } : location,
-    ))
-    return true
+    return updateHome(home.id, home)
   }
 
   const toggleSavedHome = () => {
@@ -102,7 +109,7 @@ export default function MapPage() {
     const existing = homes.find(home => home.id === selectedLocation.id)
     if (existing) {
       if (updateHome(existing.id)) {
-        setSavedLocations(locations => locations.filter(location => location.id !== existing.id))
+        setSelectedHomeIds(ids => ids.filter(id => id !== existing.id))
       }
       return
     }
@@ -139,9 +146,9 @@ export default function MapPage() {
             center={mapCenter}
             route={mapRoute}
             isochrone={origin ? isochrone.data : undefined}
-            floodReports={floodReports.data}
             floodEvidence={flood.data?.evidence}
             panelOpen={panelOpen}
+            compareOpen={isCompareOpen}
             amenityItems={selectedLocation ? amenitiesQuery.data?.items : undefined}
           />
         </Suspense>
@@ -169,7 +176,7 @@ export default function MapPage() {
         </div>
       )}
 
-      {!panelOpen && (origin || selectedLocation || savedLocations.length > 0 || homes.length > 0) && (
+      {!panelOpen && (origin || selectedLocation || homes.length > 0) && (
         <div className="map-dock">
           {origin && (
             <section className="pointer-events-auto max-w-full rounded-2xl border border-slate-200/80 bg-white/95 p-3 text-xs text-slate-700 shadow-lg backdrop-blur-sm" aria-label={vi.isochrone.title}>
@@ -197,17 +204,13 @@ export default function MapPage() {
             </section>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => openHomes(null)}
+            <button type="button" onClick={openHomes}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-primary-700 shadow-lg hover:bg-slate-50">
               {vi.homes.open(homes.length)}
             </button>
             {selectedLocation && !origin && <button type="button" onClick={() => { setIsCompareOpen(false); setIsReportOpen(true) }}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-primary-700 shadow-lg hover:bg-slate-50">
               <img src="/petition.png" alt="" aria-hidden="true" className="h-5 w-5 object-contain" />{vi.report.open}
-            </button>}
-            {savedLocations.length > 0 && <button type="button" onClick={() => { setIsReportOpen(false); setIsCompareOpen(true) }}
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-3.5 py-2 text-sm font-semibold text-white shadow-lg hover:bg-primary-700">
-              <span aria-hidden="true">⚖️</span>{vi.compare.open(savedLocations.length)}
             </button>}
           </div>
         </div>
@@ -224,40 +227,36 @@ export default function MapPage() {
         isOpen={isReportOpen}
         onClose={handleCloseSheet}
         destination={destination} mode={mode} onDestination={setDestination} onMode={setMode}
-        comparisonState={comparisonState}
-        savedCount={savedLocations.length}
-        onOpenCompare={() => { setIsReportOpen(false); setIsCompareOpen(true) }}
-        onAddLocation={() => {
-          if (!selectedLocation || comparisonState !== 'available') return
-          setSavedLocations(locations => [...locations, selectedLocation])
-          setIsReportOpen(false)
-          setIsCompareOpen(true)
-        }}
         onShowIsochrone={() => { setIsReportOpen(false); setShowIsochrone(true) }}
         onSaveHome={toggleSavedHome}
         isHomeSaved={homes.some(home => home.id === selectedLocation?.id)}
       />
-      {isCompareOpen && <CompareSheet locations={savedLocations} homes={homes} destination={destination} mode={mode}
+      {isCompareOpen && <CompareSheet locations={selectedHomes} homes={homes} destination={destination} mode={mode}
         onDestination={setDestination} onMode={setMode}
-        onRemove={id => setSavedLocations(locations => locations.filter(location => location.id !== id))}
+        onRemove={id => setSelectedHomeIds(ids => ids.filter(selectedId => selectedId !== id))}
+        onAddHome={openHomes}
         onClose={() => setIsCompareOpen(false)} />}
-      {homesSheet && (
-        <SavedHomesSheet homes={homes} initialLocation={homesSheet.initialLocation} comparison={savedLocations}
+      {isHomesOpen && (
+        <SavedHomesSheet homes={homes} comparison={selectedHomes}
+          onClearComparison={() => setSelectedHomeIds([])}
           hasStorageError={hasStorageError} onSave={saveHome}
           onDelete={id => {
-            if (updateHome(id)) setSavedLocations(locations => locations.filter(location => location.id !== id))
+            if (updateHome(id)) setSelectedHomeIds(ids => ids.filter(selectedId => selectedId !== id))
           }}
           onView={home => handleSearchSelect(home, home.label)}
-          onToggleCompare={home => setSavedLocations(locations => {
-            if (locations.some(location => location.id === home.id)) {
-              return locations.filter(location => location.id !== home.id)
+          onToggleCompare={home => setSelectedHomeIds(ids => {
+            if (ids.includes(home.id)) {
+              return ids.filter(id => id !== home.id)
             }
-            if (locations.length >= 3) return locations
-            const { id, lat, lng, label } = home
-            return [...locations, { id, lat, lng, label }]
+            if (ids.length >= 3 || !homes.some(saved => saved.id === home.id)) return ids
+            return [...ids, home.id]
           })}
-          onCompare={() => { setHomesSheet(null); setIsCompareOpen(true) }}
-          onClose={() => setHomesSheet(null)}
+          onCompare={() => {
+            if (selectedHomes.length < 2) return
+            setIsHomesOpen(false)
+            setIsCompareOpen(true)
+          }}
+          onClose={() => setIsHomesOpen(false)}
         />
       )}
     </div>

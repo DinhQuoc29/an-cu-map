@@ -22,7 +22,7 @@ public class FloodService {
                         row.getLocationPrecisionM(), row.getDistanceM(), row.getLat(), row.getLng()))
                 .toList();
         long eventDays = evidence.stream().map(FloodEvidenceDto::eventDate).distinct().count();
-        var model = modelService.assess(lat, lng, eventDays, SEARCH_RADIUS_M);
+        var model = modelService.assess(lat, lng, eventDays);
         return new FloodRiskResponseDto(null, evidence.size(), evidence,
                 evidence.isEmpty() ? "INSUFFICIENT_DATA" : "HISTORICAL_EVIDENCE", SEARCH_RADIUS_M, model);
     }

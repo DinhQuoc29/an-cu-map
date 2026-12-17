@@ -22,20 +22,13 @@ export default function FloodModelPanel({ model }: { model: FloodModelAssessment
       {alerts.length > 0 && (
         <ul aria-live="polite" className="space-y-2">
           {alerts.map(alert => {
-            const isCommunity = alert.type === 'COMMUNITY_VERIFIED'
             return (
               <li
                 key={alert.type}
-                className={`rounded-xl border p-3 text-sm ${
-                  isCommunity
-                    ? 'border-cyan-200 bg-cyan-50 text-cyan-950'
-                    : 'border-amber-200 bg-amber-50 text-amber-950'
-                }`}
+                className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"
               >
                 <div className="flex items-start gap-2">
-                  <span aria-hidden="true" className="text-base leading-none">
-                    {isCommunity ? '🌊' : '⚠️'}
-                  </span>
+                  <span aria-hidden="true" className="text-base leading-none">⚠️</span>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-snug">{labels.alertTitles[alert.type]}</p>
                     <p className="mt-1 text-xs opacity-90">{labels.alertDescriptions[alert.type]}</p>
