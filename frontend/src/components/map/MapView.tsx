@@ -24,13 +24,14 @@ interface MapViewProps {
   selectedLocation: LatLng | null
   panelOpen?: boolean
   compareOpen?: boolean
+  rentalPoints?: LatLng[]
   center?: LatLng | null
   route?: MapRoute
   /** Render thêm vào trong <Map> (marker tiện ích, isochrone...) */
   children?: ReactNode
 }
 
-export default function MapView({ onLocationSelect, selectedLocation, center, children, panelOpen, compareOpen, route }: MapViewProps) {
+export default function MapView({ onLocationSelect, selectedLocation, center, children, panelOpen, compareOpen, rentalPoints, route }: MapViewProps) {
   const [cursor, setCursor] = useState<'crosshair' | 'grab'>('grab')
   const mapRef = useRef<MapRef | null>(null)
 
@@ -53,6 +54,18 @@ export default function MapView({ onLocationSelect, selectedLocation, center, ch
       }
     }
 
+    if (rentalPoints && panelOpen && !desktop) {
+      padding.top = 78
+      padding.bottom = Math.min(window.innerHeight - 120, Math.max(340, window.innerHeight * 0.55))
+    }
+    if (rentalPoints?.length) {
+      const bounds = new LngLatBounds()
+      rentalPoints.forEach(point => bounds.extend([point.lng, point.lat]))
+      map.setPadding(padding)
+      map.fitBounds(bounds, { padding: 16, duration, maxZoom: 15, linear: true })
+      return
+    }
+
     if (route) {
       const bounds = new LngLatBounds()
       for (const coordinate of route.coordinates) bounds.extend(coordinate)
@@ -71,7 +84,7 @@ export default function MapView({ onLocationSelect, selectedLocation, center, ch
       padding,
       duration,
     })
-  }, [center, selectedLocation, panelOpen, compareOpen, route])
+  }, [center, selectedLocation, panelOpen, compareOpen, rentalPoints, route])
 
   useEffect(() => {
     reposition()

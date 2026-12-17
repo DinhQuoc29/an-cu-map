@@ -24,7 +24,7 @@ export default defineConfig({
     proxy: {
       // Proxy /api → backend Spring Boot khi dev
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.ANCU_API_URL ?? 'http://localhost:8080',
         changeOrigin: true,
       },
     },

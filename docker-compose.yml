@@ -83,6 +83,7 @@ services:
       WEATHER_BASE_URL: ${WEATHER_BASE_URL:-https://api.open-meteo.com}
       WEATHER_TIMEOUT_SECONDS: ${WEATHER_TIMEOUT_SECONDS:-5}
       SPRING_PROFILES_ACTIVE: prod
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     depends_on:
       db:
         condition: service_healthy

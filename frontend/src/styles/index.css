@@ -50,6 +50,26 @@ body,
   .panel-close { @apply flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-slate-100 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900; }
   .home-status { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold; }
   .home-status::before { content: ''; @apply size-1.5 shrink-0 rounded-full bg-current; }
+  .rental-form { @apply space-y-4 text-sm font-semibold text-slate-700; }
+  .rental-form label { @apply min-w-0; }
+  .rental-form > label { @apply block; }
+  .rental-form input:not([type=file]), .rental-form textarea, .rental-form select {
+    @apply mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100;
+  }
+  .rental-form [role=alert] { @apply rounded-xl bg-rose-50 p-3 text-rose-800; }
+  @media (min-width: 900px) {
+    .bottom-sheet.rental-panel { top: 72px; }
+  }
+  @media (max-width: 899.98px) {
+    .bottom-sheet.rental-panel { max-height: calc(100dvh - 68px); }
+    .rental-panel.bottom-sheet--expanded { height: calc(100dvh - 68px); }
+    .rental-panel.bottom-sheet--collapsed { height: max(55dvh, 340px); }
+  }
+  @media (max-height: 475px) {
+    .bottom-sheet.rental-panel { top: 0; bottom: 0; height: auto; max-height: none; }
+    .rental-panel .sheet-handle-button { display: none; }
+    .rental-panel .panel-heading { padding-top: 8px; }
+  }
   .home-status-option { @apply flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-200 px-1 text-center text-xs font-semibold; }
   .home-status[data-status="considering"], .home-status-option[data-status="considering"] { @apply bg-amber-100 text-amber-900; }
   .home-status[data-status="visited"], .home-status-option[data-status="visited"] { @apply bg-emerald-100 text-emerald-900; }

@@ -2,6 +2,12 @@ package vn.ancu;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -21,8 +27,85 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Cần Docker chạy.
  */
 @SpringBootTest(properties = "flood.rain.enabled=false")
+@AutoConfigureMockMvc
 @Testcontainers
 class AnCuApplicationTests {
+    @Autowired MockMvc http;
+
+    private MockHttpSession register(String username) throws Exception {
+        var result = http.perform(post("/api/rentals/account/register").header("X-AnCu-Request", "1")
+                        .contentType("application/json").content("""
+                          {"credentials":{"username":"%s","password":"sample-test-pass"},
+                           "displayName":"Publisher","role":"MANAGER"}
+                          """.formatted(username)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.passwordHash").doesNotExist()).andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    @Test
+    @Transactional
+    void rentalMapAndPagesIncludeGeneratedLocationsByDefault() throws Exception {
+        jdbc.update("""
+                INSERT INTO rental_account (username,password_hash,display_name,role)
+                VALUES ('demo:test','!','Sample','MANAGER')
+                """);
+        jdbc.update("""
+                INSERT INTO rental_listing(account_id,title,kind,address,lat,lng,rent,area,phone,description,demo_key,demo_owner_name)
+                SELECT a.id,'Room','ROOM','Demo street',21.03,105.85,4000000,22,
+                  '000' || lpad(n::text,7,'0'),'','test-' || n,'Nguyễn Minh Anh'
+                FROM rental_account a CROSS JOIN generate_series(1,35) AS n WHERE username='demo:test'
+                """);
+        jdbc.update("""
+                INSERT INTO rental_listing(account_id,title,kind,address,lat,lng,rent,area,phone,description)
+                SELECT id,'Studio','ROOM','Demo street',21.03,105.85,4500000,25,'0900000000',''
+                FROM rental_account WHERE username='demo:test'
+                """);
+        http.perform(get("/api/rentals/map").param("q","demo street"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(36))
+                .andExpect(jsonPath("$[0].demo").value(false))
+                .andExpect(jsonPath("$[35].demo").value(true));
+        http.perform(get("/api/rentals").param("page","1").param("q","demo street"))
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].phone").value("0000000006"))
+                .andExpect(jsonPath("$[0].displayName").value("Nguyễn Minh Anh"));
+        for (String path : new String[]{"/api/rentals/map", "/api/rentals"}) {
+            http.perform(get(path).param("q","demo street").param("includeGenerated","false"))
+                    .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].demo").value(false));
+            http.perform(get(path).param("q","room").param("includeGenerated","false"))
+                    .andExpect(jsonPath("$").isEmpty());
+        }
+    }
+
+    @Test
+    void onlyPublisherCanManageRentalsAndWithdrawTheirPhotos() throws Exception {
+        var owner = register("manager1");
+        var other = register("owner2");
+        String api = "/api/rentals";
+        var data = new MockMultipartFile("data", "data", "application/json", """
+                {"title":"Studio","address":"Ha Noi","kind":"ROOM","area":22,"rent":4100000,
+                 "lat":21.03,"lng":105.85,"phone":"0900000000","description":"","keepPhotos":[]}
+                """.getBytes());
+        var image = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(5, 5, 1), "png", image);
+        var photo = new MockMultipartFile("photos","room.png","image/png", image.toByteArray());
+        var created = http.perform(multipart(api).file(data).file(photo).session(owner).header("X-AnCu-Request","1"))
+                .andExpect(status().isOk()).andReturn();
+        String path = api + "/" + created.getResponse().getContentAsString();
+        String url = api + "/photos/" + jdbc.queryForObject("SELECT id FROM rental_photo", Long.class);
+        http.perform(get(api)).andExpect(jsonPath("$[0].title").value("Studio"));
+        http.perform(get(url)).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"));
+        http.perform(get(api).param("mine","true")).andExpect(status().isUnauthorized());
+        http.perform(multipart(path).file(data).session(other).header("X-AnCu-Request","1")).andExpect(status().isNotFound());
+        http.perform(delete(path).session(other).header("X-AnCu-Request","1")).andExpect(status().isNotFound());
+        http.perform(put(path + "/availability").param("available","false").session(owner).header("X-AnCu-Request","1"))
+                .andExpect(status().isOk());
+        http.perform(get(api)).andExpect(jsonPath("$").isEmpty());
+        http.perform(get(url)).andExpect(status().isNotFound());
+        http.perform(get(url).session(owner)).andExpect(status().isOk());
+        http.perform(delete(path).session(owner).header("X-AnCu-Request","1")).andExpect(status().isOk());
+        http.perform(get(url).session(owner)).andExpect(status().isNotFound());
+    }
+
     @Autowired JdbcTemplate jdbc;
     @Autowired FloodService floodService;
     @Autowired AmenityService amenities;

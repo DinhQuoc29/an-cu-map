@@ -4,6 +4,7 @@ import CardErrorBoundary from '@/components/common/CardErrorBoundary'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import ReportSheet from '@/components/report/ReportSheet'
 import SearchBar from '@/components/common/SearchBar'
+import HomeIcon from '@/components/report/HomeIcon'
 import CompareSheet, { type SavedLocation } from '@/components/report/CompareSheet'
 import SavedHomesSheet from '@/components/report/SavedHomesSheet'
 import IsochroneLegend from '@/components/map/IsochroneLegend'
@@ -16,8 +17,10 @@ import { useSavedHomes, type SavedHome } from '@/hooks/useSavedHomes'
 import type { LatLng } from '@/lib/geo'
 import { decodeRouteShape } from '@/lib/routeShape'
 import { vi } from '@/lib/i18n'
+import { rentalLabels } from '@/lib/rentalLabels'
 
 const MapCanvas = lazy(() => import('@/components/map/MapCanvas'))
+const RentalMap = lazy(() => import('@/components/rental/RentalMap'))
 
 function locationId(position: LatLng) {
   return `${position.lat.toFixed(6)},${position.lng.toFixed(6)}`
@@ -27,6 +30,7 @@ function locationId(position: LatLng) {
  * Trang chính — toàn màn hình bản đồ + thanh tìm kiếm + bottom sheet báo cáo.
  */
 export default function MapPage() {
+  const [rentals, setRentals] = useState(false)
   const [selectedLocation, setSelectedLocation] = useState<SavedLocation | null>(null)
   const [mapCenter, setMapCenter] = useState<LatLng | null>(null)
   const [isReportOpen, setIsReportOpen] = useState(false)
@@ -40,7 +44,7 @@ export default function MapPage() {
   const [showIsochrone, setShowIsochrone] = useState(false)
   const [destination, setDestination] = useState<CommuteDestination | null>(null)
   const [mode, setMode] = useState<TravelMode>('motor_scooter')
-  const showRoute = destination !== null && !showIsochrone && !isCompareOpen && !isHomesOpen
+  const showRoute = destination !== null && !showIsochrone && !isCompareOpen && !isHomesOpen && !rentals
   const report = useReport(selectedLocation && (isReportOpen || showRoute)
     ? toReportParams(selectedLocation, destination, mode) : null)
   const routeShape = showRoute ? report.data?.commute?.find(result => result.mode === mode)?.shape : null
@@ -123,6 +127,24 @@ export default function MapPage() {
     })
   }
 
+  if (rentals) return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <RentalMap initial={selectedLocation} onClose={() => setRentals(false)}
+        onReport={item => {
+          setRentals(false)
+          handleSearchSelect({ lat: item.lat, lng: item.lng }, item.title)
+        }}
+        isSaved={item => homes.some(home => home.id === locationId(item))}
+        onSave={item => {
+          const id = locationId(item)
+          return updateHome(id, {
+            id, lat: item.lat, lng: item.lng, label: item.title, status: 'considering',
+            price: `${item.rent / 1e6} triệu/tháng`, notes: item.address,
+          })
+        }} />
+    </Suspense>
+  )
+
   return (
     <div className={`map-page relative w-screen overflow-hidden ${panelOpen ? 'map-page--panel' : ''}`}>
       <main className="absolute inset-0">
@@ -163,7 +185,7 @@ export default function MapPage() {
 
       {/* Hint click khi chưa chọn vị trí */}
       {!selectedLocation && !panelOpen && (
-        <div className="pointer-events-none absolute bottom-6 left-4 right-4 z-10 flex justify-center">
+        <div className="pointer-events-none absolute bottom-36 left-4 right-4 z-10 flex justify-center sm:bottom-24">
           <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm">
             <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-lg">
               🗺️
@@ -176,7 +198,7 @@ export default function MapPage() {
         </div>
       )}
 
-      {!panelOpen && (origin || selectedLocation || homes.length > 0) && (
+      {!panelOpen && (
         <div className="map-dock">
           {origin && (
             <section className="pointer-events-auto max-w-full rounded-2xl border border-slate-200/80 bg-white/95 p-3 text-xs text-slate-700 shadow-lg backdrop-blur-sm" aria-label={vi.isochrone.title}>
@@ -204,6 +226,10 @@ export default function MapPage() {
             </section>
           )}
           <div className="flex flex-wrap gap-2">
+            {!origin && <button type="button" onClick={() => setRentals(true)}
+              className="panel-action panel-action--primary pointer-events-auto text-sm shadow-md">
+              <HomeIcon name="house" className="size-5" />{rentalLabels.browse}
+            </button>}
             <button type="button" onClick={openHomes}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-primary-700 shadow-lg hover:bg-slate-50">
               {vi.homes.open(homes.length)}

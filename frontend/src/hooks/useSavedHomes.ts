@@ -28,7 +28,10 @@ function readHomes(): SavedHome[] {
   if (raw === null) return []
   const entries: unknown = JSON.parse(raw)
   if (!Array.isArray(entries) || !entries.every(isSavedHome)) throw new Error('Invalid saved homes')
-  return entries
+  return entries.map(home => ({
+    ...home,
+    label: home.label.replace(/^\[(Tin mẫu|Mô phỏng|Chưa xác minh|Demo)\]\s*/, ''),
+  }))
 }
 
 function loadHomes() {

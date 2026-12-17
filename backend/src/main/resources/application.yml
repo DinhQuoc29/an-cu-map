@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 3MB
+      max-request-size: 16MB
   application:
     name: an-cu-map-backend
 
@@ -88,6 +92,15 @@ resilience4j:
         waitDurationInOpenState: 60s
 
 server:
+  servlet:
+    session:
+      timeout: 7d
+      tracking-modes: cookie
+      cookie:
+        name: ANCU_SESSION
+        http-only: true
+        same-site: strict
+        secure: ${SESSION_COOKIE_SECURE:false}
   port: 8080
   error:
     include-message: always

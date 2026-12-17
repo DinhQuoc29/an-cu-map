@@ -42,6 +42,42 @@ kể cả sau khi tải lại trang.
 Mục **Thông tin ngập** hiển thị ghi nhận lịch sử và cảnh báo theo ngưỡng mưa.
 Xem [nguồn dữ liệu và API ngập](docs/flood-model.md).
 
+### Nhà cho thuê
+
+Chọn **Nhà cho thuê** từ bản đồ để xem tin tại Hà Nội, tìm theo tiêu đề hoặc địa chỉ và lọc theo loại nhà.
+Bản đồ gom các ghim gần nhau trên toàn bộ kết quả. Bấm vào cụm để phóng to, bấm vào giá để mở tin.
+Danh sách hiển thị 30 tin mỗi trang. Trên điện thoại, kéo thanh ở đầu bảng xuống để xem bản đồ.
+Mở tin để xem ảnh, gọi người đăng, mở báo cáo hoặc lưu vị trí và giá hiện tại vào **Nhà đã lưu** trên trình duyệt.
+
+Chọn **Đăng tin cho thuê** để đăng ký hoặc đăng nhập. Chủ nhà và đơn vị quản lý tự khai vai trò và tên công khai.
+Người đăng chọn ghim trên bản đồ, nhập địa chỉ, giá thuê theo tháng, diện tích, số điện thoại và có thể thêm tối đa 5 ảnh.
+Tin hiện ngay khi đăng. Trong **Tin của tôi**, chủ tài khoản có thể sửa, đánh dấu **Đã cho thuê** để ẩn tin và ảnh,
+đăng lại hoặc xóa. Danh sách đang mở cập nhật mỗi phút. Khi đổi thiết bị, dùng cùng tài khoản để quản lý tin.
+
+Backend tự áp dụng Flyway V9 và lưu tài khoản, tin, ảnh JPEG trong PostgreSQL. Sao lưu cả cơ sở dữ liệu để giữ ảnh.
+Phiên đăng nhập lưu trong bộ nhớ máy chủ. Sau khi khởi động lại backend cần đăng nhập lại.
+Khi chạy sau HTTPS, đặt `SESSION_COOKIE_SECURE=true`. Khi phát triển có thể đặt `ANCU_API_URL` để Vite chuyển tiếp
+API đến một backend khác cổng 8080.
+
+#### Tin cho thuê mẫu tại Hà Nội
+
+Sau khi backend đã chạy Flyway V10, có thể nạp 300 tin mẫu vào database cấu hình trong `backend/.env`.
+Chạy từ thư mục gốc với tệp `infra/valhalla/data/hanoi.osm.pbf` của dự án. Tệp cần có ranh giới 15 phường
+trong [script tạo tin](data/scripts/seed_rentals.py). Tọa độ minh họa lấy theo đường phố từ
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Giá, diện tích và mô tả đều giả lập.
+
+```powershell
+python -m pip install osmium psycopg2-binary python-dotenv
+python data/scripts/seed_rentals.py
+```
+
+Chạy lại sẽ bỏ qua mã mẫu đã có. **Nhà cho thuê** hiển thị cả 300 địa điểm demo
+và các tin người dùng đăng. Flyway V11 thêm tên chủ nhà và số liên hệ giả cho bộ demo.
+Số demo có đầu `000`, chỉ hiển thị dưới dạng văn bản và không thể bấm gọi.
+API có thể lọc riêng tin người dùng đăng bằng `includeGenerated=false`.
+Để gỡ riêng bộ dữ liệu mẫu, chạy `python data/scripts/seed_rentals.py --remove`. Có thể thêm
+`--dry-run` vào lệnh nạp hoặc gỡ để kiểm tra rồi hoàn tác.
+
 ## Tech Stack
 
 | Tầng | Công nghệ |
