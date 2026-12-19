@@ -36,7 +36,7 @@ describe('commute recovery', () => {
       />
     </QueryClientProvider>)
 
-    const srcs = new Set(Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src')))
+    const srcs = new Set(Array.from(container.querySelectorAll('button[aria-pressed] img')).map((img) => img.getAttribute('src')))
     expect(srcs).toEqual(new Set(['/motorbike.png', '/car.png', '/bicycle.png', '/walk.png']))
 
     fireEvent.click(screen.getByText('6.1 km'))

@@ -18,6 +18,7 @@ import type { LatLng } from '@/lib/geo'
 import { decodeRouteShape } from '@/lib/routeShape'
 import { vi } from '@/lib/i18n'
 import { rentalLabels } from '@/lib/rentalLabels'
+import { useRentalAssistant } from '@/hooks/useRentalAssistant'
 
 const MapCanvas = lazy(() => import('@/components/map/MapCanvas'))
 const RentalMap = lazy(() => import('@/components/rental/RentalMap'))
@@ -31,6 +32,7 @@ function locationId(position: LatLng) {
  */
 export default function MapPage() {
   const [rentals, setRentals] = useState(false)
+  const assistant = useRentalAssistant()
   const [selectedLocation, setSelectedLocation] = useState<SavedLocation | null>(null)
   const [mapCenter, setMapCenter] = useState<LatLng | null>(null)
   const [isReportOpen, setIsReportOpen] = useState(false)
@@ -129,7 +131,7 @@ export default function MapPage() {
 
   if (rentals) return (
     <Suspense fallback={<LoadingSpinner />}>
-      <RentalMap initial={selectedLocation} onClose={() => setRentals(false)}
+      <RentalMap initial={selectedLocation} assistant={assistant} onClose={() => setRentals(false)}
         onReport={item => {
           setRentals(false)
           handleSearchSelect({ lat: item.lat, lng: item.lng }, item.title)

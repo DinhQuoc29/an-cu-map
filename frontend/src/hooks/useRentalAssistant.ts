@@ -34,7 +34,10 @@ export interface Match {
   alerts: FloodAlert[]
 }
 
-interface Target { lat: number; lon: number }
+interface Target {
+  lat: number
+  lon: number
+}
 interface Result {
   criteria: Criteria
   target: Target | null
@@ -46,7 +49,9 @@ interface Result {
   partial: boolean
 }
 
-type Action = { message: string } | { criteria: Criteria; target: Target | null; offset: number; label?: string }
+type Action =
+  | { message: string }
+  | { criteria: Criteria; target: Target | null; offset: number; label?: string }
 
 export function useRentalAssistant() {
   const [active, setActive] = useState(false)
@@ -65,17 +70,28 @@ export function useRentalAssistant() {
     setFailure(undefined)
     const chat = 'message' in action
     try {
-      const data = await rentalApi<Result>(chat ? '/assistant/chat' : '/assistant/search', 'POST',
-        chat ? { message: action.message, previous: result?.criteria, target: result?.target } : action)
+      const data = await rentalApi<Result>(
+        chat ? '/assistant/chat' : '/assistant/search',
+        'POST',
+        chat
+          ? { message: action.message, previous: result?.criteria, target: result?.target }
+          : action,
+      )
       if (id !== sequence.current) return
       if (!chat && action.offset > 0 && result) {
         const merged = [...result.matches, ...data.matches]
-        const unique = [...new Map(merged.map(m => [m.listing.id, m])).values()]
+        const unique = [...new Map(merged.map((m) => [m.listing.id, m])).values()]
         setResult({ ...data, matches: unique.map((m, i) => ({ ...m, rank: i + 1 })) })
         setFocused(undefined)
       } else {
         setFocused(undefined)
-        setHistory(prev => [...prev, { user: chat ? action.message : action.label ?? 'Cập nhật bộ lọc', answer: data.answer }])
+        setHistory((prev) => [
+          ...prev,
+          {
+            user: chat ? action.message : (action.label ?? 'Cập nhật bộ lọc'),
+            answer: data.answer,
+          },
+        ])
         setResult(data)
       }
       if (chat) setDraft('')
@@ -97,13 +113,33 @@ export function useRentalAssistant() {
   }
 
   function removeListing(id: number) {
-    setResult(old => old && ({
-      ...old, total: Math.max(0,old.total-1),
-      matches: old.matches.filter(m => m.listing.id !== id).map((m,i) => ({ ...m, rank: i+1 })),
-    }))
+    setResult(
+      (old) =>
+        old && {
+          ...old,
+          total: Math.max(0, old.total - 1),
+          matches: old.matches
+            .filter((m) => m.listing.id !== id)
+            .map((m, i) => ({ ...m, rank: i + 1 })),
+        },
+    )
   }
 
-  return { active, setActive, draft, setDraft, history, pending, result, failure, run, clear, removeListing, focused, setFocused }
+  return {
+    active,
+    setActive,
+    draft,
+    setDraft,
+    history,
+    pending,
+    result,
+    failure,
+    run,
+    clear,
+    removeListing,
+    focused,
+    setFocused,
+  }
 }
 
 export type Assistant = ReturnType<typeof useRentalAssistant>

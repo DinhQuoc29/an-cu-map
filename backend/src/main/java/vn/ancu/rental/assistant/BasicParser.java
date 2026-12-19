@@ -12,13 +12,13 @@ final class BasicParser {
     private static final Pattern PLACE = Pattern.compile(
             "(?:^| )(gan|den|tai|o) (?:quan |phuong )?(.+?)(?= (?:duoi |tren |toi da |trong |it nhat |gia |co |uu tien |di |bang |va |tu |gan |den |\\d+ phut)|$)");
 
-    static OpenAiClient.Interpretation parse(String message, Criteria old) {
+    static LocalAiClient.Interpretation parse(String message, Criteria old) {
         var c = old == null ? new Criteria(null,null,null,null,false,null,false,null,null,null,null,
                 false,null,null,null,null,null,null,false) : old;
         String input = " " + fold(message) + " ";
         String kind = c.kind(), district = c.district(), dest = c.destination(), mode = c.mode();
         boolean found = false;
-        if (input.contains(" phong tro ") || input.contains(" phong ")) { kind="ROOM"; found=true; }
+        if (input.contains(" phong tro ") || input.replace(" phong kham "," ").contains(" phong ")) { kind="ROOM"; found=true; }
         if (input.contains(" can ho ") || input.contains(" chung cu ")) { kind="APARTMENT"; found=true; }
         if (input.contains(" nha nguyen can ")) { kind="HOUSE"; found=true; }
         var budget = c.maxRent();
@@ -77,14 +77,15 @@ final class BasicParser {
         if (input.contains(" re ")) { priorities.add(Priority.price); found=true; }
         if (input.contains(" rong ")) { priorities.add(Priority.area); found=true; }
         if (input.contains(" gan nhat ") || input.contains(" nhanh nhat ")) { priorities.add(Priority.travel); found=true; }
-        if (!found && (c.minutes()!=null || c.destination()!=null) && message.length()<=120) {
+        if (!found && (c.minutes()!=null || c.destination()!=null) && message.length()<=120
+                && Objects.equals(c.mode(),mode) && !input.contains(" ngap ")) {
             dest = message.strip();
             found = true;
         }
         var next = new Criteria(kind,district,c.minRent(),budget,below,area,above,c.maxArea(),dest,mode,
                 minutes,under,c.radiusM(),List.copyOf(amenities),c.amenityRadiusM(),List.copyOf(required),
                 List.copyOf(preferred),List.copyOf(priorities),c.flood() || input.contains(" ngap "));
-        return new OpenAiClient.Interpretation(next,found || !next.equals(c) ? null
+        return new LocalAiClient.Interpretation(next,found || !next.equals(c) ? null
                 : "Thử nhập loại nhà, giá theo triệu hoặc diện tích, ví dụ “phòng trọ dưới 4 triệu”.");
     }
 }

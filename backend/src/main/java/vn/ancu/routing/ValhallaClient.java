@@ -22,6 +22,16 @@ public class ValhallaClient {
 
     private static final Logger log = LoggerFactory.getLogger(ValhallaClient.class);
 
+    public record Point(double lat, double lon) {}
+
+    /** One column, from each rental to the chosen destination (direction matters). */
+    public Mono<JsonNode> matrix(List<Point> sources, Point target, String mode) {
+        return webClient.post().uri("/sources_to_targets")
+                .bodyValue(Map.of("sources", sources, "targets", List.of(target), "costing", mode))
+                .retrieve().bodyToMono(JsonNode.class).timeout(Duration.ofSeconds(4))
+                .map(body -> body.path("sources_to_targets"));
+    }
+
     private final WebClient webClient;
     private final int timeoutSeconds;
 

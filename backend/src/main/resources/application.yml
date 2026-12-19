@@ -1,3 +1,9 @@
+assistant:
+  enabled: ${AI_ENABLED:true}
+  local-url: ${OLLAMA_URL:http://127.0.0.1:11434}
+  model: ${OLLAMA_MODEL:qwen3:1.7b}
+  include-generated: ${AI_INCLUDE_GENERATED:true}
+
 spring:
   servlet:
     multipart:

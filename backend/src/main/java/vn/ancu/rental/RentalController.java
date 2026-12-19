@@ -12,7 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import vn.ancu.common.HanoiArea;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import static vn.ancu.rental.RentalListings.*;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,10 +31,6 @@ class RentalController {
             @NotNull @Pattern(regexp = "(0|\\+84)[0-9]{9,10}", message = "Số điện thoại không hợp lệ.") String phone,
             @NotNull @Size(max = 3000) String description,
             @NotNull @Size(max = 5) List<@NotNull Long> keepPhotos) {}
-
-    record Listing(long id, String title, String kind, String address, double lat, double lng,
-                   long rent, BigDecimal area, String phone, String description, boolean available,
-                   Instant updatedAt, String displayName, String role, Long[] photos, boolean demo) {}
 
     record MapPoint(long id, double lat, double lng, long rent, boolean demo) {}
 
@@ -78,19 +74,14 @@ class RentalController {
                        @RequestParam(defaultValue = "") String kind,
                        @RequestParam(defaultValue = "0") int page, HttpServletRequest request) {
         if (page < 0) throw new ResponseStatusException(BAD_REQUEST, "Trang không hợp lệ.");
-        return filtered("""
-                SELECT l.*, COALESCE(l.demo_owner_name,a.display_name) AS display_name,
-                  CASE WHEN l.demo_key IS NOT NULL THEN 'OWNER' ELSE a.role END AS role,
-                  ARRAY(SELECT id FROM rental_photo WHERE listing_id=l.id ORDER BY id) AS photos
-                FROM rental_listing l JOIN rental_account a ON a.id=l.account_id
-                """, "LIMIT 31 OFFSET ?", mine, includeGenerated, q, kind, request).param(page * 30L)
-                .query((rs, i) -> new Listing(rs.getLong("id"), rs.getString("title"), rs.getString("kind"),
-                        rs.getString("address"), rs.getDouble("lat"), rs.getDouble("lng"), rs.getLong("rent"),
-                        rs.getBigDecimal("area"), rs.getString("phone"), rs.getString("description"),
-                        rs.getBoolean("available"), rs.getTimestamp("updated_at").toInstant(),
-                        rs.getString("display_name"), rs.getString("role"), (Long[]) rs.getArray("photos").getArray(),
-                        rs.getString("demo_key") != null))
-                .list();
+        return filtered(LISTING_SQL, "LIMIT 31 OFFSET ?", mine, includeGenerated, q, kind, request)
+                .param(page * 30L).query(LISTING_ROW).list();
+    }
+
+    @GetMapping("/{id}")
+    Listing detail(@PathVariable long id) {
+        return db.sql(LISTING_SQL + " WHERE l.id=? AND l.available").param(id)
+                .query(LISTING_ROW).optional().orElseThrow(RentalController::missing);
     }
 
     @GetMapping(value = "/photos/{id}", produces = MediaType.IMAGE_JPEG_VALUE)

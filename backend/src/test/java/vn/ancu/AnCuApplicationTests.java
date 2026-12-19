@@ -26,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Smoke test: khởi động Spring context với PostGIS thật (Testcontainers).
  * Cần Docker chạy.
  */
-@SpringBootTest(properties = "flood.rain.enabled=false")
+@SpringBootTest(properties = {"flood.rain.enabled=false", "assistant.local-url=http://127.0.0.1:1", "assistant.enabled=true",
+        "assistant.include-generated=false"})
 @AutoConfigureMockMvc
 @Testcontainers
 class AnCuApplicationTests {
@@ -40,6 +41,41 @@ class AnCuApplicationTests {
                           """.formatted(username)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.passwordHash").doesNotExist()).andReturn();
         return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    @Test
+    @Transactional
+    void assistantFiltersBeyondFirstPageAndExcludesInactiveAndNegatedFeatures() throws Exception {
+        jdbc.update("""
+                INSERT INTO rental_account (username,password_hash,display_name,role)
+                VALUES ('assistant-test','!','Test','OWNER')
+                """);
+        jdbc.update("""
+                INSERT INTO rental_listing(account_id,title,kind,address,lat,lng,rent,area,phone,description,available)
+                SELECT a.id,'Phòng ' || n,'ROOM','Cầu Giấy',21.03,105.85,3000000 + n*50000,26,
+                  '0900000000', CASE WHEN n=1 THEN 'Không có ban công' ELSE 'Co ban cong' END,n<>2
+                FROM rental_account a CROSS JOIN generate_series(1,40) AS n WHERE username='assistant-test'
+                """);
+        jdbc.update("INSERT INTO amenity(category,name,geom) VALUES ('school','School',ST_MakePoint(105.85,21.03)::geography)");
+        String prefix="/api/rentals/assistant/";
+        http.perform(post(prefix+"chat").header("X-AnCu-Request","1").contentType("application/json")
+                .content("""
+                  {"message":"Phòng trọ dưới 4,5 triệu có ban công trên 25m2 ở Cầu Giấy"}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(27))
+                .andExpect(jsonPath("$.matches.length()").value(3))
+                .andExpect(jsonPath("$.matches[0].listing.title").value("Phòng 3"))
+                .andExpect(jsonPath("$.matches[0].listing.demo").value(false));
+        http.perform(post(prefix+"search").header("X-AnCu-Request","1").contentType("application/json")
+                .content("""
+                  {"criteria":{"district":"Cau Giay","required":["balcony"],"amenities":["school"],
+                      "amenityRadiusM":500,"destination":"Test","radiusM":500},
+                   "target":{"lat":21.03,"lon":105.85},"offset":3}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(38))
+                .andExpect(jsonPath("$.matches.length()").value(5))
+                .andExpect(jsonPath("$.matches[0].rank").value(4))
+                .andExpect(jsonPath("$.matches[0].nearby.school").value(0));
+        http.perform(post(prefix+"chat").servletPath(prefix+"chat").contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -68,6 +104,12 @@ class AnCuApplicationTests {
                 .andExpect(jsonPath("$.length()").value(6))
                 .andExpect(jsonPath("$[0].phone").value("0000000006"))
                 .andExpect(jsonPath("$[0].displayName").value("Nguyễn Minh Anh"));
+        http.perform(post("/api/rentals/assistant/search").header("X-AnCu-Request","1")
+                        .contentType("application/json").content("""
+                            {"criteria":{"district":"Demo street"},"includeGenerated":true}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.matches[0].listing.demo").value(false));
         for (String path : new String[]{"/api/rentals/map", "/api/rentals"}) {
             http.perform(get(path).param("q","demo street").param("includeGenerated","false"))
                     .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].demo").value(false));
@@ -91,6 +133,7 @@ class AnCuApplicationTests {
         var created = http.perform(multipart(api).file(data).file(photo).session(owner).header("X-AnCu-Request","1"))
                 .andExpect(status().isOk()).andReturn();
         String path = api + "/" + created.getResponse().getContentAsString();
+        http.perform(get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Studio"));
         String url = api + "/photos/" + jdbc.queryForObject("SELECT id FROM rental_photo", Long.class);
         http.perform(get(api)).andExpect(jsonPath("$[0].title").value("Studio"));
         http.perform(get(url)).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"));
@@ -100,6 +143,7 @@ class AnCuApplicationTests {
         http.perform(put(path + "/availability").param("available","false").session(owner).header("X-AnCu-Request","1"))
                 .andExpect(status().isOk());
         http.perform(get(api)).andExpect(jsonPath("$").isEmpty());
+        http.perform(get(path)).andExpect(status().isNotFound());
         http.perform(get(url)).andExpect(status().isNotFound());
         http.perform(get(url).session(owner)).andExpect(status().isOk());
         http.perform(delete(path).session(owner).header("X-AnCu-Request","1")).andExpect(status().isOk());

@@ -7,12 +7,15 @@ import SearchBar from '../common/SearchBar'
 import SheetHandle from '../common/SheetHandle'
 import HomeIcon from '../report/HomeIcon'
 import { isInsideHanoi, type LatLng } from '@/lib/geo'
-import { kinds, message, rentalApi, type Publisher, type Rental, type RentalPoint } from '@/api/rentals'
+import { kinds, message, rentalApi, RentalError, type Publisher, type Rental, type RentalPoint } from '@/api/rentals'
 import AccountForm from './AccountForm'
 import RentalForm from './RentalForm'
 import { RentalCard, RentalDetail } from './RentalCard'
+import RentalAssistant from './RentalAssistant'
+import type { Assistant } from '@/hooks/useRentalAssistant'
 
 interface Props {
+  assistant: Assistant
   initial: LatLng | null
   onClose: () => void
   onReport: (item: Rental) => void
@@ -20,13 +23,20 @@ interface Props {
   onSave: (item: Rental) => boolean
 }
 
-export default function RentalMap({ initial, onClose, onReport, isSaved, onSave }: Props) {
+export default function RentalMap({ initial, onClose, onReport, isSaved, onSave, assistant }: Props) {
   const client = useQueryClient()
   const [mine, setMine] = useState(false)
   const [expanded, setExpanded] = useState(true)
   const [posting, setPosting] = useState(false)
   const [editor, setEditor] = useState<{ listing?: Rental }>()
   const [selected, setSelected] = useState<number>()
+  const { focused, setFocused } = assistant
+  const [aiItem, setAiItem] = useState<Rental>()
+  const status = useQuery({
+    queryKey: ['assistant-status'], queryFn: () => rentalApi<{ enabled:boolean; basic:boolean }>('/assistant/status'),
+    retry: false, staleTime: 60000,
+  })
+  const ai = assistant.active && !mine && status.data?.enabled === true
   const [point, setPoint] = useState(initial)
   const [picking, setPicking] = useState(false)
   const [pin, setPin] = useState(initial)
@@ -45,7 +55,7 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
   const filters = new URLSearchParams({ mine: String(mine), kind, q })
   const key = ['rentals', mine ? user?.id : 'public', q, kind]
   const refresh = {
-    enabled: !mine || !!user, retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: !editor,
+    enabled: !ai && (!mine || !!user), retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: !editor,
     refetchInterval: editor ? false as const : 60000,
   }
   const query = useQuery({
@@ -57,13 +67,22 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
     queryFn: () => rentalApi<RentalPoint[]>(`/map?${filters.toString()}`),
   })
   const items = useMemo(() => query.data?.slice(0, 30) ?? [], [query.data])
-  const points = pins.data ?? items
-  const current = items.find(item => item.id === selected)
+  const ranked = useMemo(() => assistant.result?.matches.map(m => m.listing) ?? [], [assistant.result])
+  const points = ai ? ranked : pins.data ?? items
+  const current = ai ? aiItem : items.find(item => item.id === selected)
+  const highlighted = ai && ranked.find(item => item.id === focused)
   const form = editor && !!user
   const title = form ? (editor.listing ? t.editTitle : t.post)
-    : current ? t.details : mine ? t.mine : t.browse
+    : current ? t.details : mine ? t.mine : ai ? 'An Cư AI' : t.browse
+  const subtitle = mine ? user?.displayName ?? t.publishers
+    : ai && current ? (current.demo ? 'Tin mô phỏng' : 'Người dùng đăng')
+    : ai ? 'Trợ lý tìm nhà tại Hà Nội'
+    : current || !pins.data ? t.disclaimer : t.count(points.length)
 
-  function reset(own: boolean) {
+  function reset(own: boolean, useAI = false) {
+    assistant.setActive(useAI)
+    setAiItem(undefined)
+    setFocused(undefined)
     setMine(own)
     setPosting(false)
     setEditor(undefined)
@@ -75,6 +94,30 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
     setQ('')
     setSearch('')
     setKind('')
+  }
+
+  async function inspect(id: number, save = false) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const item = await rentalApi<Rental>(`/${id}`)
+      if (save) {
+        if (!onSave(item)) setError(t.saveError)
+      } else {
+        setAiItem(item)
+        setFocused(id)
+        setExpanded(false)
+      }
+    } catch (e) {
+      if (e instanceof RentalError && e.status===404) {
+        assistant.removeListing(id)
+        setAiItem(undefined)
+        setError('Tin này đã được gỡ hoặc đã cho thuê.')
+      } else setError(message(e))
+    } finally {
+      setBusy(false)
+    }
   }
 
   function open(id: number, offset?: number) {
@@ -97,7 +140,7 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
     setError('')
     if (picking) setPicking(false)
     else if (form) setEditor(undefined)
-    else if (current) { setSelected(undefined); setExpanded(true) }
+    else if (current) { setSelected(undefined); setAiItem(undefined); setExpanded(true) }
     else if (mine) reset(false)
     else onClose()
   }
@@ -141,10 +184,11 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
     <div className="map-page relative w-screen overflow-hidden" onKeyDown={event => {
       if (event.key === 'Escape' && !event.defaultPrevented && !busy) back()
     }}>
-      <MapView selectedLocation={picking ? pin : current ?? null} center={picking ? pin : current ?? initial}
-        rentalPoints={!picking && !current && !form ? points : undefined}
+      <MapView selectedLocation={picking ? pin : current ?? null} center={picking ? pin : current ?? (highlighted || initial)}
+        rentalPoints={!picking && !current && !form && !highlighted ? points : undefined}
         panelOpen={!picking} onLocationSelect={pos => { if (picking) place(pos) }}>
-        {!picking && !current && !form && <RentalMarkers points={points} onOpen={open} />}
+        {!picking && !current && !form && <RentalMarkers points={points} ranked={ai} focused={focused}
+          onOpen={ai ? id => void inspect(id) : open} />}
       </MapView>
       {picking ? <>
         <div className="map-search"><SearchBar onSelect={place} /></div>
@@ -174,19 +218,26 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
             <div className="min-w-0 flex-1">
               <h2 id="rent-title" className="text-base font-bold text-slate-900">{title}</h2>
               <p className="truncate text-xs text-slate-500">
-                {mine ? user?.displayName ?? t.publishers : current ? t.detailsSubtitle : !pins.data ? t.disclaimer : t.count(points.length)}
+                {subtitle}
               </p>
             </div>
             <button className="panel-close" onClick={onClose} aria-label={t.close}><HomeIcon name="close" className="size-5" /></button>
           </div>
-          {!current && !form && <div className="mx-3 mb-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-            {[t.searchTab, t.mine].map((tab, index) => (
-              <button key={tab} aria-pressed={mine === !!index} onClick={() => reset(!!index)}
-                className="min-h-10 rounded-lg text-sm font-semibold text-slate-600 aria-pressed:bg-white aria-pressed:text-primary-700 aria-pressed:shadow-sm">{tab}</button>
+          {!current && !form && <div className="mx-3 mb-3 flex gap-1 rounded-xl bg-slate-100 p-1">
+            {[t.searchTab, ...(status.data?.enabled ? ['An Cư AI'] : []), t.mine].map(tab => (
+              <button key={tab} aria-pressed={tab === (mine ? t.mine : ai ? 'An Cư AI' : t.searchTab)}
+                disabled={busy} onClick={() => reset(tab===t.mine, tab==='An Cư AI')}
+                className="flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg text-[13px] font-semibold text-slate-600 aria-pressed:bg-white aria-pressed:text-primary-700 aria-pressed:shadow-sm">
+                {tab==='An Cư AI' && <HomeIcon name="sparkle" className="size-4 text-primary-600" />}{tab}
+              </button>
             ))}
           </div>}
         </div>
-        {form ? (
+        {ai && !current ? (
+          <RentalAssistant assistant={assistant} basic={assistant.result?.basic ?? !!status.data?.basic} focused={focused} error={error} expanded={expanded}
+            onFocus={item => { setFocused(item.id); setExpanded(false) }} onDetail={id => void inspect(id)}
+            isSaved={isSaved} onSave={item => void inspect(item.id,true)} />
+        ) : form ? (
           <RentalForm listing={editor.listing} point={point} onPick={() => { setPin(point); setPicking(true); setError('') }}
             onCancel={back} onSaved={() => {
               reset(true)
@@ -205,7 +256,7 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
               }} /> : current ? (
               <RentalDetail item={current} mine={mine} saved={isSaved(current)} busy={busy}
                 onEdit={() => begin(current)} onReport={() => onReport(current)}
-                onSave={() => { if (!onSave(current)) setError(t.saveError) }}
+                onSave={() => { if (ai) void inspect(current.id,true); else if (!onSave(current)) setError(t.saveError) }}
                 onToggle={() => { void change(`/${current.id}/availability?available=${String(!current.available)}`,
                   'PUT', current.available ? t.hidden : t.relisted) }}
                 onDelete={() => { void change(`/${current.id}`, 'DELETE', t.deleted) }} />
@@ -250,7 +301,7 @@ export default function RentalMap({ initial, onClose, onReport, isSaved, onSave 
             </>}
           </div>
         )}
-        {!form && !current && (!mine || user) && (
+        {!ai && !form && !current && (!mine || user) && (
           <div className="panel-actions grid-cols-1">
             <button className="panel-action panel-action--primary text-sm" onClick={() => {
               reset(true)

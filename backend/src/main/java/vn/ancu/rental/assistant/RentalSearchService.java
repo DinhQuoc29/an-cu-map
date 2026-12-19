@@ -52,8 +52,10 @@ class RentalSearchService {
             if (c.minutes()!=null || c.radiusM()!=null || c.wants(Criteria.Priority.travel) || c.mode()!=null)
                 return new Result(c,null,List.of(),"Bạn muốn đi đến địa chỉ hoặc địa điểm nào?",0,List.of(),basic,false);
         } else if (target==null) {
+            var labels = new LinkedHashSet<String>();
             var places = geocoder.search(c.destination()).stream()
-                    .filter(p -> HanoiArea.contains(p.lat(),p.lng())).limit(6).toList();
+                    .filter(p -> HanoiArea.contains(p.lat(),p.lng()))
+                    .filter(p -> labels.add(Criteria.fold(p.displayName()))).limit(6).toList();
             if (places.size()!=1) return new Result(c,null,places,places.isEmpty()
                     ? "Chưa tìm được điểm đến. Hãy nhập địa chỉ cụ thể hơn ở Hà Nội."
                     : "Bạn muốn đến địa điểm nào?",0,List.of(),basic,false);

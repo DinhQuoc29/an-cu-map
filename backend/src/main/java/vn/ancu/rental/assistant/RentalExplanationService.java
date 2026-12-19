@@ -23,8 +23,9 @@ class RentalExplanationService {
         var limitations = new ArrayList<String>();
         if (c.maxRent()!=null && item.rent()<c.maxRent())
             reasons.add("Thấp hơn ngân sách " + String.format(Locale.forLanguageTag("vi-VN"),"%,d đ/tháng",c.maxRent()-item.rent()));
-        else if (c.wants(Priority.price) || c.minRent()!=null || c.maxRent()!=null)
+        else if (c.minRent()!=null || c.maxRent()!=null)
             reasons.add("Giá trong khoảng tìm kiếm");
+        else if (c.wants(Priority.price)) reasons.add("Ưu tiên giá thấp");
         if (c.district()!=null) reasons.add("Đúng khu vực tìm kiếm");
         if (c.minArea()!=null || c.maxArea()!=null) reasons.add("Đáp ứng diện tích yêu cầu");
         else if (c.wants(Priority.area)) reasons.add("Ưu tiên diện tích lớn");

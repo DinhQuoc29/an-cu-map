@@ -78,6 +78,71 @@ API có thể lọc riêng tin người dùng đăng bằng `includeGenerated=fa
 Để gỡ riêng bộ dữ liệu mẫu, chạy `python data/scripts/seed_rentals.py --remove`. Có thể thêm
 `--dry-run` vào lệnh nạp hoặc gỡ để kiểm tra rồi hoàn tác.
 
+### An Cư AI
+
+Mở **Nhà cho thuê → An Cư AI**. Thử “Phòng trọ dưới 4,5 triệu” rồi gửi
+“Thêm ban công và trên 25 m²”. Mỗi lượt có thể thay đổi các tiêu chí trước.
+Chọn địa điểm, bỏ thẻ lọc hoặc xem thêm sử dụng lại tiêu chí, không cần gọi lại mô hình.
+Tin mô phỏng có nhãn trong kết quả. Điểm phù hợp là điểm tương đối giữa các tin
+đang xét. Thời gian đi là ước tính của Valhalla chưa tính kẹt xe. Ghi nhận ngập
+đã duyệt trong 500 m và cảnh báo được hiển thị riêng, không ảnh hưởng đến điểm.
+
+Khi chạy Maven, cấu hình trong `backend/.env`. Với Docker Compose, dùng `.env`
+tại gốc dự án và tạo lại dịch vụ backend sau khi thay đổi.
+
+| Biến | Mặc định | Tác dụng |
+|---|---|---|
+| `AI_ENABLED` | `true` | Đặt `false` để ẩn tab và tắt API trò chuyện, tìm theo tiêu chí |
+| `OLLAMA_URL` | `http://127.0.0.1:11434` | Dịch vụ Ollama trên máy |
+| `OLLAMA_MODEL` | `qwen3:1.7b` | Mô hình nhỏ chạy cục bộ, không cần API key |
+| `AI_INCLUDE_GENERATED` | `true` | Đặt `false` để trợ lý chỉ tìm tin người dùng đăng |
+
+An Cư AI dùng **Ollama cục bộ**, không gọi dịch vụ AI tính phí, không cần tài khoản
+hay API key. Mặc định dùng Qwen3 1.7B. Đây là mô hình nhỏ, cần kiểm tra lại
+các thẻ điều kiện AI đã hiểu, nhất là với yêu cầu nhiều ràng buộc.
+Khi mô hình không sẵn sàng, phản hồi hiển thị **Tìm cơ bản** và dùng bộ nhận
+diện từ khóa. Hệ thống không tự chuyển sang nhà cung cấp có tính phí.
+
+Chạy trên Windows từ thư mục gốc dự án.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-ai.ps1
+```
+
+Lần đầu script tải Ollama portable đã cố định phiên bản và kiểm tra SHA-256,
+sau đó tải mô hình khoảng 1,4 GB. Tệp thực thi, mô hình và tệp tạm nằm trong
+`.local/ollama` cùng ổ đĩa với dự án, được bỏ qua bởi Git. Script không cần
+quyền quản trị, không đổi PATH hoặc biến môi trường toàn máy. Ollama nghe
+tại `127.0.0.1:11434`, tắt cloud bằng `OLLAMA_NO_CLOUD=1`, giới hạn một
+mô hình và một lượt suy luận đồng thời. Chạy lại script sau khi khởi động máy.
+
+Backend chỉ chấp nhận địa chỉ Ollama cục bộ và từ chối tên mô hình cloud.
+Cấu hình `OPENAI_API_KEY` cũ không được sử dụng. Máy vẫn tiêu thụ điện, RAM,
+GPU và dung lượng đĩa. Sau lần tải đầu, việc hiểu câu hỏi không cần Internet.
+Bản đồ và tra địa chỉ trực tuyến vẫn cần kết nối Internet.
+
+Hội thoại nằm trong bộ nhớ trang đến khi tải lại hoặc chọn **Trò chuyện mới**.
+Địa điểm chủ động lưu vẫn nằm trong **Nhà đã lưu**.
+Với backend trong Docker, dùng dịch vụ Ollama thuộc profile `local-ai`.
+Dịch vụ này không công bố cổng ra ngoài mạng Compose, chạy trên CPU theo mặc định
+và chia sẻ thư mục mô hình `.local/ollama/models` với bản Windows.
+
+```powershell
+docker compose --profile app --profile local-ai up -d
+docker compose --profile local-ai exec ollama ollama pull qwen3:1.7b
+```
+
+Backend Docker mặc định dùng `OLLAMA_DOCKER_URL=http://ollama:11434`.
+Tên này được tách khỏi `OLLAMA_URL` dùng cho Maven để tránh localhost trỏ nhầm container.
+Thời gian chờ proxy là 75 giây để hỗ trợ lần nạp mô hình đầu tiên.
+[Ollama trên Windows](https://docs.ollama.com/windows) và
+[đầu ra JSON theo schema](https://docs.ollama.com/capabilities/structured-outputs).
+
+Các đường dẫn dưới `/api/rentals` gồm `GET /assistant/status`, `POST /assistant/chat`
+(`message`, `previous`, `target`), `POST /assistant/search` (`criteria`, `target`, `offset`)
+và `GET /{id}` để kiểm tra lại tin đang hiển thị. Gửi `X-AnCu-Request: 1` với POST.
+Giới hạn mỗi IP trong 5 phút là 20 lượt chat và 100 lượt tìm lại.
+
 ## Tech Stack
 
 | Tầng | Công nghệ |

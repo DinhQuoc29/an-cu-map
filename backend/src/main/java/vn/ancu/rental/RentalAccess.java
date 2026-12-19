@@ -16,11 +16,11 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
-class RentalAccess extends OncePerRequestFilter {
+public class RentalAccess extends OncePerRequestFilter {
     private final Cache<String, AtomicInteger> attempts = Caffeine.newBuilder()
             .maximumSize(10000).expireAfterWrite(Duration.ofMinutes(5)).build();
 
-    void limit(String key, int max) {
+    public void limit(String key, int max) {
         if (attempts.get(key, ignored -> new AtomicInteger()).incrementAndGet() > max) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Quá nhiều yêu cầu. Vui lòng thử lại sau vài phút.");
         }

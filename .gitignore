@@ -10,6 +10,7 @@
 # Dữ liệu lớn (không commit)
 # ============================
 /backups/
+/.local/
 infra/valhalla/data/*.osm.pbf
 infra/valhalla/data/*.pbf
 infra/valhalla/tiles/

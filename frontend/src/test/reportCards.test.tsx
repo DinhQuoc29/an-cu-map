@@ -185,7 +185,7 @@ describe('AmenityCard', () => {
     expect(screen.getByText('800 m')).toBeInTheDocument()
     expect(screen.getByText('Cây xăng Petrolimex')).toBeInTheDocument()
 
-    const srcs = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src'))
+    const srcs = Array.from(container.querySelectorAll('li img')).map((img) => img.getAttribute('src'))
     expect(srcs).toEqual(['/hospital.png', '/school.png', '/gas-pump.png'])
   })
 

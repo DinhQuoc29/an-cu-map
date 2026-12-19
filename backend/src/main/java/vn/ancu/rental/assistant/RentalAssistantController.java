@@ -21,12 +21,12 @@ class RentalAssistantController {
     record Search(@NotNull @Valid Criteria criteria, Point target, @Min(0) @Max(100000) int offset) {}
 
     private final RentalAccess access;
-    private final OpenAiClient ai;
+    private final LocalAiClient ai;
     private final RentalSearchService search;
     private final Validator validator;
     private final boolean enabled;
 
-    RentalAssistantController(RentalAccess access, OpenAiClient ai, RentalSearchService search,
+    RentalAssistantController(RentalAccess access, LocalAiClient ai, RentalSearchService search,
                               Validator validator, @Value("${assistant.enabled}") boolean enabled) {
         this.access=access;
         this.ai=ai;
@@ -35,9 +35,9 @@ class RentalAssistantController {
         this.enabled=enabled;
     }
 
-    record Status(boolean enabled, boolean basic) {}
+    record Status(boolean enabled, boolean basic, String engine) {}
     @GetMapping("/status")
-    Status status() { return new Status(enabled,!ai.configured()); }
+    Status status() { return new Status(enabled,!ai.configured(),"ollama"); }
 
     private void check() {
         if (!enabled) throw new ResponseStatusException(SERVICE_UNAVAILABLE,"An Cư AI đang tắt.");
@@ -53,7 +53,7 @@ class RentalAssistantController {
             throw new ResponseStatusException(BAD_REQUEST,"Hãy kiểm tra lại giá, diện tích hoặc thời gian.");
         Point point = chat.previous()!=null && Objects.equals(chat.previous().destination(),c.destination())
                 ? chat.target() : null;
-        return search.search(c,point,0,intent.question(),!ai.configured());
+        return search.search(c,point,0,intent.question(),intent.basic());
     }
 
     @PostMapping("/search")

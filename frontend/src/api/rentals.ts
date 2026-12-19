@@ -11,6 +11,7 @@ export interface Publisher {
 }
 
 export interface Rental extends LatLng {
+  demo: boolean
   id: number
   title: string
   kind: keyof typeof kinds
@@ -31,6 +32,10 @@ export type RentalPoint = Pick<Rental, 'id' | 'lat' | 'lng' | 'rent'>
 export const photoUrl = (id: number) => `/api/rentals/photos/${id}`
 export const price = (rent: number) => rent.toLocaleString('vi-VN') + ' ' + t.unit
 
+export class RentalError extends Error {
+  constructor(public status: number, detail: string) { super(detail) }
+}
+
 export async function rentalApi<T = void>(path: string, method = 'GET', body?: FormData | object): Promise<T> {
   const multipart = body instanceof FormData
   const response = await fetch('/api/rentals' + path, {
@@ -40,7 +45,7 @@ export async function rentalApi<T = void>(path: string, method = 'GET', body?: F
   })
   if (!response.ok) {
     const problem = await response.json().catch(() => null) as { detail?: string } | null
-    throw new Error(problem?.detail ?? (response.status === 413 ? t.tooLarge : t.requestError))
+    throw new RentalError(response.status, problem?.detail ?? (response.status === 413 ? t.tooLarge : t.requestError))
   }
   const text = await response.text()
   return (text ? JSON.parse(text) : null) as T
