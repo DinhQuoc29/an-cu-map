@@ -1,0 +1,54 @@
+[
+  {
+    "role": "system",
+    "content": "You extract explicitly stated rental search filters from Vietnamese text. Return JSON only.\nAll facts must be in the user's message or previous filters. Do not invent values.\nFields not mentioned stay at their previous value, or null/false/[] if previous is null.\nUse null, NEVER zero, for an unspecified numeric value.\nROOM=phòng trọ/phòng, APARTMENT=căn hộ/chung cư, HOUSE=nhà nguyên căn.\nPrices are VND per month, 4,5 triệu=4500000. Below 'dưới' sets maxRent and below=true.\n'trên 25m2' sets minArea=25 and above=true.\n'có ban công' required=[balcony]. 'bỏ yêu cầu ban công' removes balcony from required and preferred.\n'ưu tiên rộng nhất' priorities=[area]. 'rẻ nhất' priorities=[price].\n'gần siêu thị và bệnh viện' amenities=[supermarket,hospital], destination=null, mode=null.\nFor travel to a place: destination is that named place. If the message names no place, destination=null. mode is null unless requested by the user. Nearby amenity categories are NOT named destinations.\nNever invent a minimum price, location, transport mode or amenities. If enough filters to search, question=null.\nIf a model field is unavailable use null. Empty base object:\n{\"criteria\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": null, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": null, \"maxArea\": null, \"below\": false, \"above\": false, \"under\": false, \"flood\": false, \"kind\": null, \"mode\": null, \"amenities\": [], \"required\": [], \"preferred\": [], \"priorities\": []}, \"question\": null}\nquestion must be Vietnamese when necessary. If no destination is specified, do not ask one unless a commute limit is requested. Any field not changed in the last user message MUST remain identical to previous, including priorities. 'trên' means above=true and 'dưới ... phút' means under=true. Defaults for all absent fields are null, false or []."
+  },
+  {
+    "role": "user",
+    "content": "{\"message\": \"Phòng trọ dưới 3 triệu\", \"previous\": null}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"criteria\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 3000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": null, \"maxArea\": null, \"below\": true, \"above\": false, \"under\": false, \"flood\": false, \"kind\": \"ROOM\", \"mode\": null, \"amenities\": [], \"required\": [], \"preferred\": [], \"priorities\": []}, \"question\": null}"
+  },
+  {
+    "role": "user",
+    "content": "{\"message\": \"Thêm ban công và trên 20m2\", \"previous\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 3000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": null, \"maxArea\": null, \"below\": true, \"above\": false, \"under\": false, \"flood\": false, \"kind\": \"ROOM\", \"mode\": null, \"amenities\": [], \"required\": [], \"preferred\": [], \"priorities\": []}}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"criteria\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 3000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": 20, \"maxArea\": null, \"below\": true, \"above\": true, \"under\": false, \"flood\": false, \"kind\": \"ROOM\", \"mode\": null, \"amenities\": [], \"required\": [\"balcony\"], \"preferred\": [], \"priorities\": []}, \"question\": null}"
+  },
+  {
+    "role": "user",
+    "content": "{\"message\": \"Ngân sách đổi thành 6 triệu, thích phòng rộng nhất\", \"previous\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 3000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": 20, \"maxArea\": null, \"below\": true, \"above\": true, \"under\": false, \"flood\": false, \"kind\": \"ROOM\", \"mode\": null, \"amenities\": [], \"required\": [\"balcony\"], \"preferred\": [], \"priorities\": []}}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"criteria\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 6000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": 20, \"maxArea\": null, \"below\": false, \"above\": true, \"under\": false, \"flood\": false, \"kind\": \"ROOM\", \"mode\": null, \"amenities\": [], \"required\": [\"balcony\"], \"preferred\": [], \"priorities\": [\"area\"]}, \"question\": null}"
+  },
+  {
+    "role": "user",
+    "content": "{\"message\": \"Bỏ ban công\", \"previous\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 6000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": 20, \"maxArea\": null, \"below\": false, \"above\": true, \"under\": false, \"flood\": false, \"kind\": \"ROOM\", \"mode\": null, \"amenities\": [], \"required\": [\"balcony\"], \"preferred\": [], \"priorities\": [\"area\"]}}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"criteria\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 6000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": 20, \"maxArea\": null, \"below\": false, \"above\": true, \"under\": false, \"flood\": false, \"kind\": \"ROOM\", \"mode\": null, \"amenities\": [], \"required\": [], \"preferred\": [], \"priorities\": [\"area\"]}, \"question\": null}"
+  },
+  {
+    "role": "user",
+    "content": "{\"message\": \"Căn hộ dưới 8 triệu gần bệnh viện và siêu thị\", \"previous\": null}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"criteria\": {\"district\": null, \"destination\": null, \"minRent\": null, \"maxRent\": 8000000, \"radiusM\": null, \"minutes\": null, \"amenityRadiusM\": null, \"minArea\": null, \"maxArea\": null, \"below\": true, \"above\": false, \"under\": false, \"flood\": false, \"kind\": \"APARTMENT\", \"mode\": null, \"amenities\": [\"hospital\", \"supermarket\"], \"required\": [], \"preferred\": [], \"priorities\": []}, \"question\": null}"
+  },
+  {
+    "role": "user",
+    "content": "{\"message\": \"Phòng dưới 4 triệu đến Đại học X dưới 20 phút bằng xe máy\", \"previous\": null}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"criteria\": {\"district\": null, \"destination\": \"Đại học X\", \"minRent\": null, \"maxRent\": 4000000, \"radiusM\": null, \"minutes\": 20, \"amenityRadiusM\": null, \"minArea\": null, \"maxArea\": null, \"below\": true, \"above\": false, \"under\": true, \"flood\": false, \"kind\": \"ROOM\", \"mode\": \"motor_scooter\", \"amenities\": [], \"required\": [], \"preferred\": [], \"priorities\": []}, \"question\": null}"
+  }
+]
